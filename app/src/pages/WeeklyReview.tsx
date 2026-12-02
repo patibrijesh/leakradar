@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageShell } from '../components/PageShell';
-import { bySource, byDma, outcomes, weeks, type OutcomeResult, type SourceKey } from '../data/lrOps';
+import { bySource, byDma, funnel, outcomes, savedBySource, weeks, type OutcomeResult, type SourceKey } from '../data/lrOps';
 import { ROUTES } from '../routes';
 import './WeeklyReview.css';
 
@@ -24,8 +24,25 @@ const BAD = '#dc2626';
 /** Default selection: the latest complete week (W48). */
 const DEFAULT_WEEK = 4;
 
+/** Find-and-fix stages: label + bar colour (extends the Leads per week ramp, slate to accent). */
+const STAGES = [
+  ['det', 'Leads', '#cbd5e1'],
+  ['inv', 'Investigated', '#93c5fd'],
+  ['pin', 'Pinpointed', '#60a5fa'],
+  ['dug', 'Dug', '#3b82f6'],
+  ['conf', 'Confirmed', '#2563eb'],
+] as const;
+type StageKey = (typeof STAGES)[number][0];
+
+/** Muted red for dry holes (bar segment) and its ink (Act band ink). */
+const DRY = '#f2b2b2';
+const DRY_INK = '#b91c1c';
+
+const sum = <T,>(xs: readonly T[], f: (x: T) => number): number => xs.reduce((a, x) => a + f(x), 0);
+
 export function WeeklyReview() {
   const [wi, setWi] = useState(DEFAULT_WEEK);
+  const [six, setSix] = useState(false);
 
   const W = weeks;
   const w = W[wi];
@@ -50,6 +67,19 @@ export function WeeklyReview() {
     ['Hit rate', pc(w.conf, w.sent), phr == null ? ['—', NEUTRAL] : delta(Math.round(hr * 100), Math.round(phr * 100), ' pts')],
     ['Leakage reduced', w.saved + ' Ml/d', delta(w.saved, p?.saved, ' Ml/d')],
   ];
+
+  // Find-and-fix funnel: selected week, or the last 6 weeks summed.
+  const fw = funnel.find((f) => f.w === w.w) ?? funnel[funnel.length - 1];
+  const fRows = six ? funnel : [fw];
+  const fv = (k: StageKey | 'cust'): number => sum(fRows, (f) => f[k]);
+  const fMax = fv('det');
+  const dry = fv('dug') - fv('conf');
+
+  // Water saved by source (last 6 weeks).
+  const savedTotal = sum(savedBySource, (r) => r.saved);
+  const savedMax = Math.max(...savedBySource.map((r) => r.saved));
+  const sentTotal = sum(savedBySource, (r) => r.sentShare);
+  const perMl = (sent: number, saved: number): string => (saved ? String(Math.round(sent / saved)) : '—');
 
   return (
     <PageShell active="review">
@@ -154,6 +184,121 @@ export function WeeklyReview() {
             })}
             <p className="wr-sources__note">
               Hit rate is confirmed leaks divided by leads sent to a crew. A lead counts for every source that contributed evidence.
+            </p>
+          </section>
+        </div>
+
+        <div className="wr-row wr-row--a">
+          <section className="wr-card wr-card--pad wr-funnel" aria-label="Find-and-fix funnel">
+            <div className="wr-chart__head">
+              <span className="wr-section-label">Find-and-fix funnel · {six ? 'last 6 weeks' : w.w}</span>
+              <span className="wr-legend">
+                <span className="wr-legend__item">
+                  <span className="wr-legend__sw" style={{ background: DRY }} />
+                  Dry hole
+                </span>
+              </span>
+              <div className="wr-tabs wr-tabs--sm" role="group" aria-label="Funnel period">
+                <button type="button" aria-pressed={!six} className={'wr-tab' + (!six ? ' is-on' : '')} onClick={() => setSix(false)}>
+                  {w.w}
+                </button>
+                <button type="button" aria-pressed={six} className={'wr-tab' + (six ? ' is-on' : '')} onClick={() => setSix(true)}>
+                  Last 6 weeks
+                </button>
+              </div>
+            </div>
+            <div className="wr-stage wr-stage--head">
+              <span>Stage</span>
+              <span />
+              <span className="r">Count</span>
+              <span className="r">From previous</span>
+            </div>
+            {STAGES.map(([k, label, color], i) => {
+              const n = fv(k);
+              const prev = i ? fv(STAGES[i - 1][0]) : 0;
+              return (
+                <div key={k} className="wr-stage">
+                  <span className="wr-stage__label">{label}</span>
+                  <div className="wr-stage__track">
+                    <div className="wr-stage__fill" style={{ background: color, width: fMax ? (n / fMax) * 100 + '%' : 0 }} />
+                    {k === 'conf' && dry > 0 && (
+                      <div
+                        className="wr-stage__fill wr-stage__fill--dry"
+                        title={`${dry} dry ${dry === 1 ? 'hole' : 'holes'}`}
+                        style={{ background: DRY, width: (dry / fMax) * 100 + '%' }}
+                      />
+                    )}
+                  </div>
+                  <span className="wr-stage__n">{n}</span>
+                  <span className="wr-stage__conv">{i ? <b>{pc(n, prev)}</b> : '—'}</span>
+                </div>
+              );
+            })}
+            <div className="wr-minis">
+              <div className="wr-mini">
+                <span className="wr-mini__label">Dry holes</span>
+                <span className="wr-mini__value" style={{ color: DRY_INK }}>
+                  {dry}
+                </span>
+                <span className="wr-mini__sub">{pc(dry, fv('dug'))} of digs found no leak</span>
+              </div>
+              <div className="wr-mini">
+                <span className="wr-mini__label">Customer-side</span>
+                <span className="wr-mini__value">{fv('cust')}</span>
+                <span className="wr-mini__sub">Routed to letters, not dug</span>
+              </div>
+              <div className="wr-mini">
+                <span className="wr-mini__label">Lead to confirmed leak</span>
+                <span className="wr-mini__value">{pc(fv('conf'), fMax)}</span>
+                <span className="wr-mini__sub">
+                  {fv('conf')} of {fMax} leads raised
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section className="wr-card wr-card--pad wr-funnel" aria-label="Water saved by source">
+            <div className="wr-chart__head">
+              <span className="wr-section-label">Water saved by source · last 6 weeks</span>
+              <span className="wr-legend">
+                <span>
+                  <b className="wr-ink">{savedTotal.toFixed(2)} Ml/d</b> total
+                </span>
+              </span>
+            </div>
+            <div className="wr-saved wr-saved--head">
+              <span>Source</span>
+              <span />
+              <span className="r">Saved (Ml/d)</span>
+              <span className="r">Leads / Ml/d</span>
+            </div>
+            {savedBySource.map((r) => (
+              <div key={r.k} className="wr-saved">
+                <span className="wr-source__label">{r.label}</span>
+                <div className="wr-source__track">
+                  <div className="wr-source__fill" style={{ background: SC[r.k], width: (r.saved / savedMax) * 100 + '%' }} />
+                </div>
+                <span className="wr-source__val">
+                  <b>{r.saved.toFixed(2)}</b> · {pc(r.saved, savedTotal)}
+                </span>
+                <span className="wr-source__val">
+                  <b>{perMl(r.sentShare, r.saved)}</b>
+                </span>
+              </div>
+            ))}
+            <div className="wr-saved wr-saved--total">
+              <span className="wr-source__label">All sources</span>
+              <span />
+              <span className="wr-source__val">
+                <b>{savedTotal.toFixed(2)}</b> · 100%
+              </span>
+              <span className="wr-source__val">
+                <b>{perMl(sentTotal, savedTotal)}</b>
+              </span>
+            </div>
+            <p className="wr-sources__note">
+              Savings and leads are split equally between the sources behind each lead, so sources add up to the total. Leads / Ml/d is leads
+              sent to a crew per Ml/d saved: lower is better.
             </p>
           </section>
         </div>

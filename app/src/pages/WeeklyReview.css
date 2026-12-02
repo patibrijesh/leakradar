@@ -307,3 +307,110 @@
   padding: 2px 7px;
   border-radius: 4px;
 }
+
+/* Compact segmented control (in-card toggle) */
+.wr-tabs--sm {
+  padding: 2px;
+  border-radius: 6px;
+}
+.wr-tabs--sm .wr-tab {
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+/* Find-and-fix funnel */
+.wr-funnel {
+  gap: 12px;
+}
+/* Both new cards share a header height so their rows line up across the row. */
+.wr-funnel > .wr-chart__head {
+  min-height: 28px;
+}
+.wr-stage {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 44px 104px;
+  gap: 12px;
+  align-items: center;
+}
+.wr-stage--head,
+.wr-saved--head {
+  font-size: 12px;
+  color: #64748b;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eef2f6;
+}
+.wr-stage__label {
+  font-size: 13px;
+  color: #1e293b;
+}
+.wr-stage__track {
+  display: flex;
+  height: 18px;
+}
+.wr-stage__fill {
+  height: 18px;
+  border-radius: 3px;
+}
+.wr-stage__track:has(.wr-stage__fill--dry) .wr-stage__fill:first-child {
+  border-radius: 3px 0 0 3px;
+}
+.wr-stage__fill--dry {
+  border-radius: 0 3px 3px 0;
+}
+.wr-stage__n {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.wr-stage__conv {
+  font-size: 12px;
+  color: #64748b;
+  text-align: right;
+}
+.wr-stage__conv b {
+  color: #0f172a;
+}
+.wr-minis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+.wr-mini {
+  border: 1px solid #eef2f6;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wr-mini__label {
+  font-size: 12px;
+  color: #64748b;
+}
+.wr-mini__value {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.wr-mini__sub {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Water saved by source */
+.wr-saved {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 84px 76px;
+  gap: 12px;
+  align-items: center;
+  min-height: 18px;
+}
+.wr-saved--total {
+  padding-top: 12px;
+  border-top: 1px solid #eef2f6;
+}
+.wr-ink {
+  color: #0f172a;
+}

@@ -156,6 +156,53 @@ export const bySource: SourceStat[] = [
   { k: 'MTR', label: 'Smart meter', sent: 12, conf: 10 },
 ];
 
+/**
+ * Find-and-fix funnel per week, aligned with `weeks` by `w`.
+ * det = leads raised, inv = investigated by a leak technician (= weeks.sent),
+ * pin = pinpointed, dug = excavated, conf = leak confirmed (= weeks.conf).
+ * Dry holes = dug − conf. For complete weeks weeks.fa = (inv − pin) + (dug − conf).
+ * cust = customer-side leaks found at investigation (a subset of inv − pin), routed to letters.
+ * W49 is partial: one pinpointed lead is still awaiting excavation.
+ */
+export interface FunnelWeek {
+  w: string;
+  det: number;
+  inv: number;
+  pin: number;
+  dug: number;
+  conf: number;
+  cust: number;
+}
+
+export const funnel: FunnelWeek[] = [
+  { w: 'W44', det: 31, inv: 14, pin: 11, dug: 11, conf: 10, cust: 2 },
+  { w: 'W45', det: 28, inv: 13, pin: 11, dug: 11, conf: 9, cust: 1 },
+  { w: 'W46', det: 35, inv: 17, pin: 14, dug: 14, conf: 13, cust: 2 },
+  { w: 'W47', det: 33, inv: 15, pin: 14, dug: 14, conf: 12, cust: 1 },
+  { w: 'W48', det: 38, inv: 19, pin: 17, dug: 17, conf: 16, cust: 1 },
+  { w: 'W49', det: 10, inv: 4, pin: 3, dug: 2, conf: 2, cust: 0 },
+];
+
+/**
+ * Water saved per evidence source over the last 6 weeks. Each confirmed leak's saving and each
+ * lead sent is split equally between the sources that contributed evidence, so `saved` sums to the
+ * 6-week total of weeks.saved (2.79 Ml/d) and `sentShare` sums to the 6-week leads sent (82).
+ */
+export interface SourceSaved {
+  k: SourceKey;
+  label: string;
+  saved: number;
+  sentShare: number;
+}
+
+export const savedBySource: SourceSaved[] = [
+  { k: 'ACO', label: 'Acoustic', saved: 0.98, sentShare: 26.5 },
+  { k: 'DMA', label: 'Flow & pressure', saved: 0.71, sentShare: 21 },
+  { k: 'SAT', label: 'Satellite', saved: 0.24, sentShare: 9.5 },
+  { k: 'CUST', label: 'Customer', saved: 0.44, sentShare: 15 },
+  { k: 'MTR', label: 'Smart meter', saved: 0.42, sentShare: 10 },
+];
+
 export const byDma: DmaStat[] = [
   { name: 'Kennington', sent: 24, conf: 19, saved: 0.81 },
   { name: 'Walworth', sent: 21, conf: 15, saved: 0.62 },
