@@ -4,6 +4,7 @@ import * as LROps from '../../data/lrOps';
 import type { Lead } from '../../lib/types';
 import { ROUTES } from '../../routes';
 import { CC_ACTION, band, type Decision } from './constants';
+import { noticeText } from './format';
 import './DetailPanel.css';
 
 export interface DetailPanelProps {
@@ -20,10 +21,6 @@ export interface DetailPanelProps {
   onQueueNotice: () => void;
   onDecide: (kind: Decision) => void;
 }
-
-/** Draft supply-interruption SMS for the properties in a lead's shutdown zone. */
-export const noticeText = (l: Lead): string =>
-  `Kennington Water: we need to repair a water main on ${l.street}. Your supply will be off today from 10:00 to about 14:00. Water may be cloudy afterwards; run the cold tap until clear. Bottled water: call 020 7946 0000. Ref ${l.id}`;
 
 /** Right column: mini 3D location view, then the selected lead's evidence, isolation plan, customer impact, pipe history and actions. */
 export function DetailPanel(props: DetailPanelProps) {

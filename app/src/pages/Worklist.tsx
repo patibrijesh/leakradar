@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { AppRail } from '../components/AppRail';
@@ -43,7 +43,8 @@ export function Worklist() {
   const [queued, setQueued] = useState<Record<string, boolean>>({});
   const [layers, setLayers] = useState<Record<TwinLayer, boolean>>(DEFAULT_LAYERS);
   const [collapsed, setCollapsed] = useState(false);
-  const [rready, setRready] = useState(false);
+  /** Radar map controller, set once its style has loaded and the radar look is applied. */
+  const [radarMap, setRadarMap] = useState<MapController | null>(null);
   const [, setRv] = useState(0);
 
   const miniRef = useRef<HTMLDivElement>(null);
@@ -57,7 +58,9 @@ export function Worklist() {
 
   // Latest values for map callbacks that fire asynchronously (onReady).
   const latest = useRef({ layers, iso, twinMode, sel, status, view });
-  latest.current = { layers, iso, twinMode, sel, status, view };
+  useLayoutEffect(() => {
+    latest.current = { layers, iso, twinMode, sel, status, view };
+  });
 
   const setTH = (t: number) => {
     tHRef.current = t;
@@ -114,7 +117,7 @@ export function Worklist() {
         const bump = () => setRv((v) => v + 1);
         m.on('move', bump);
         m.on('resize', bump);
-        setRready(true);
+        setRadarMap(ctl);
       },
     });
     rmap.current = ctl;
@@ -145,7 +148,15 @@ export function Worklist() {
     document.body.style.overflow = 'hidden';
     document.body.style.height = '100%';
     let live = true;
-    LRData.ready.then(() => live && setReady(true));
+    // Data ready: create the mini + radar maps, select the default lead, and the twin if it is showing.
+    LRData.ready.then(() => {
+      if (!live) return;
+      setReady(true);
+      initMini();
+      initRadar();
+      select(DEFAULT_LEAD);
+      if (latest.current.view === 'twin') initFull();
+    });
     return () => {
       live = false;
       window.__lrAssistant = false;
@@ -153,7 +164,7 @@ export function Worklist() {
       window.removeEventListener('lr-view', onView);
       [html.style.overflow, html.style.height, document.body.style.overflow, document.body.style.height] = prev;
     };
-  }, [setView]);
+  }, [setView, initMini, initRadar, initFull, select]);
 
   // Unmount: tear down maps and the replay timer.
   useEffect(
@@ -166,15 +177,6 @@ export function Worklist() {
     },
     [],
   );
-
-  // Data ready: create the mini + radar maps, select the default lead, and the twin if it is showing.
-  useEffect(() => {
-    if (!ready) return;
-    initMini();
-    initRadar();
-    select(DEFAULT_LEAD);
-    if (latest.current.view === 'twin') initFull();
-  }, [ready, initMini, initRadar, initFull, select]);
 
   // View switched: lazily create the map for the view, then resize it once laid out.
   useEffect(() => {
@@ -235,11 +237,9 @@ export function Worklist() {
 
   const radarLeads = leads.filter((l) => (LROps.firstSeenH[l.id] ?? 0) >= tH);
   const visibleCount = leads.filter((l) => (LROps.firstSeenH[l.id] ?? 0) >= tH).length;
-  const rm = rmap.current;
-  const overlay =
-    rm && rready && radarRef.current ? (
-      <RadarOverlay map={rm.map} el={radarRef.current} leads={radarLeads} sel={sel} hover={hover} status={status} src={src} onSelect={select} onHover={setHover} />
-    ) : null;
+  const overlay = radarMap ? (
+    <RadarOverlay map={radarMap.map} el={radarMap.map.getContainer() as HTMLDivElement} leads={radarLeads} sel={sel} hover={hover} status={status} src={src} onSelect={select} onHover={setHover} />
+  ) : null;
 
   return (
     <>

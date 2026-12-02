@@ -1,18 +1,9 @@
 import type { ReactNode, RefObject } from 'react';
+import { timeLabel } from './format';
 import './RadarView.css';
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PLAY = 'M7 4l13 8-13 8z';
 const PAUSE = 'M6 5h4v14H6zM14 5h4v14h-4z';
-
-/** Timeline label for `tH` hours before the 09:14 scan on Tue 2 Dec 2026. */
-export function timeLabel(tH: number): string {
-  const d = new Date(2026, 11, 2, 9, 14);
-  d.setHours(d.getHours() - tH);
-  const day = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
-  return tH === 0 ? 'Now · ' + day : day + ' ' + String(d.getHours()).padStart(2, '0') + ':00';
-}
 
 export interface RadarViewProps {
   visible: boolean;
