@@ -1,0 +1,27 @@
+/* Full-height shell of the Worklist screen: 56px header + three-column body, no page scroll. */
+.wl-page {
+  padding-left: 80px;
+  box-sizing: border-box;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  background: #f4f6f9;
+  color: #0f172a;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  min-width: 1240px;
+}
+.wl-page .maplibregl-ctrl-attrib {
+  display: none;
+}
+.wl-cols {
+  display: grid;
+  transition: grid-template-columns 0.22s ease;
+  min-height: 0;
+}
+.wl-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

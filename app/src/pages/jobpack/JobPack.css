@@ -1,0 +1,147 @@
+/* Crew job pack — printable A4 document content. */
+.jp {
+  font-family: 'IBM Plex Sans', sans-serif;
+  color: #0f172a;
+  font-size: 11pt;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 18pt;
+}
+.jp a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+.jp a:hover {
+  color: #1e40af;
+}
+.jp-mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+.jp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 2px solid #0f172a;
+  padding-bottom: 10pt;
+}
+.jp-head__l {
+  display: flex;
+  flex-direction: column;
+  gap: 2pt;
+}
+.jp-head__eyebrow {
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #475569;
+}
+.jp-head__id {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 24pt;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.jp-head__where {
+  font-size: 12pt;
+}
+.jp-head__r {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2pt;
+  font-size: 10pt;
+  color: #334155;
+}
+.jp-score {
+  font-family: 'IBM Plex Mono', monospace;
+  color: #0f172a;
+}
+.jp-loading {
+  font-size: 11pt;
+  color: #64748b;
+}
+.jp-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6pt;
+  break-inside: avoid;
+}
+.jp-h2 {
+  margin: 0;
+  font-size: 12pt;
+}
+.jp-p {
+  margin: 0;
+}
+.jp-iso {
+  font-size: 10pt;
+  color: #334155;
+}
+.jp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+.jp-table th {
+  text-align: left;
+  border-bottom: 1px solid #94a3b8;
+  padding: 4pt 0;
+}
+.jp-table td {
+  padding: 4pt 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.jp-table--valves td {
+  padding: 6pt 0;
+}
+.jp-valve {
+  font-weight: 600;
+}
+.jp-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  border: 1px solid #94a3b8;
+  break-inside: avoid;
+}
+.jp-fact {
+  padding: 8pt;
+  display: flex;
+  flex-direction: column;
+}
+.jp-fact + .jp-fact {
+  border-left: 1px solid #94a3b8;
+}
+.jp-fact__k {
+  font-size: 9pt;
+  color: #475569;
+}
+.jp-call {
+  display: grid;
+  grid-template-columns: 150pt 1fr 90pt;
+  gap: 8pt;
+  padding: 5pt 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 10pt;
+}
+.jp-call__phone {
+  font-family: 'IBM Plex Mono', monospace;
+  text-align: right;
+}
+.jp-list {
+  margin: 0;
+  padding-left: 14pt;
+  font-size: 10pt;
+  display: flex;
+  flex-direction: column;
+  gap: 3pt;
+}
+.jp-notes {
+  height: 90pt;
+  border: 1px solid #94a3b8;
+}
+.jp-foot {
+  font-size: 8pt;
+  color: #64748b;
+}

@@ -1,0 +1,242 @@
+.wl-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+}
+
+/* Header: title, date, collapse toggle */
+.wl-list__head {
+  height: 48px;
+  flex: none;
+  padding: 0 8px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #eef2f6;
+}
+.wl-list.is-collapsed .wl-list__head {
+  padding-left: 12px;
+}
+.wl-list__title {
+  display: flex;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #475569;
+  white-space: nowrap;
+}
+.wl-list__date {
+  display: flex;
+  font-size: 12px;
+  color: #64748b;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.wl-list.is-collapsed .wl-list__title,
+.wl-list.is-collapsed .wl-list__date {
+  display: none;
+}
+.wl-list__toggle {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #ffffff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #475569;
+}
+.wl-list__toggle:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.wl-list.is-collapsed .wl-list__toggle {
+  margin-left: 0;
+}
+.wl-list__chev {
+  transform: none;
+  transition: transform 0.22s ease;
+}
+.wl-list.is-collapsed .wl-list__chev {
+  transform: scaleX(-1);
+}
+
+/* Collapsed rail: per-band open counts */
+.wl-list__rail {
+  display: none;
+  flex: 1;
+  overflow: auto;
+  padding: 12px 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.wl-list.is-collapsed .wl-list__rail {
+  display: flex;
+}
+.wl-list__rail-cap {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  padding-bottom: 4px;
+}
+.wl-list__rail-btn {
+  all: unset;
+  cursor: pointer;
+  width: 44px;
+  padding: 8px 0 7px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.wl-list__rail-btn:hover {
+  background: #f1f5f9;
+}
+.wl-list__rail-count {
+  width: 30px;
+  height: 26px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.wl-list__rail-count--crew {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.wl-list__rail-short {
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+}
+.wl-list__rail-div {
+  width: 28px;
+  height: 1px;
+  background: #e2e8f0;
+  margin: 8px 0;
+}
+.wl-list__rail-crew {
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Expanded list */
+.wl-list__body {
+  display: flex;
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px 16px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 299px;
+  box-sizing: border-box;
+}
+.wl-list.is-collapsed .wl-list__body {
+  display: none;
+}
+.wl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wl-group__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 4px;
+}
+.wl-group__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.wl-group__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+.wl-group__range {
+  font-size: 12px;
+  color: #94a3b8;
+}
+.wl-group__count {
+  margin-left: auto;
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Lead row */
+.wl-row {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 8px;
+  border-radius: 6px;
+}
+.wl-row__score {
+  height: 34px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px;
+  font-weight: 600;
+}
+.wl-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.wl-row__line {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.wl-row__id {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wl-row__dma {
+  font-size: 12px;
+  color: #64748b;
+}
+.wl-row__tags {
+  display: flex;
+  gap: 4px;
+}
+.wl-row__tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.wl-row__status {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 4px;
+}

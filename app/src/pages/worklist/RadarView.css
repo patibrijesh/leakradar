@@ -1,0 +1,146 @@
+@keyframes lrsweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lrping {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  16% {
+    transform: scale(3);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+.wl-radar {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px 16px;
+}
+.wl-radar__frame {
+  position: absolute;
+  inset: 0 20px 100px 20px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #dbe2ea;
+  background: #e9edf2;
+}
+.wl-radar__map {
+  position: absolute;
+  inset: 0;
+}
+.wl-radar__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Timeline scrubber */
+.wl-radar__timeline {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 16px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.wl-radar__play {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: #2563eb;
+  color: #ffffff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.wl-radar__play:hover {
+  background: #1d4ed8;
+}
+.wl-radar__time {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+  width: 118px;
+}
+.wl-radar__range {
+  flex: 1;
+  min-width: 0;
+  accent-color: #2563eb;
+}
+.wl-radar__count {
+  flex: none;
+  font-size: 12px;
+  color: #64748b;
+}
+.wl-radar__now {
+  flex: none;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+.wl-radar__now:hover {
+  background: #f1f5f9;
+}
+
+/* Legend line above the timeline */
+.wl-radar__legend {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 68px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wl-radar__sep {
+  width: 1px;
+  height: 14px;
+  background: #cbd5e1;
+  flex: none;
+}
+.wl-radar__keys {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wl-radar__key {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wl-radar__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}

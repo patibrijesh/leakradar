@@ -1,0 +1,119 @@
+/* Image upload slot — empty state matches the design tool's <image-slot> (dashed ring, icon, caption). */
+.lr-islot {
+  display: block;
+  position: relative;
+  font: 13px/1.3 system-ui, -apple-system, sans-serif;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 3/2;
+}
+.lr-islot__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgba(127, 127, 127, 0.08);
+}
+.lr-islot__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.lr-islot__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 12px;
+  box-sizing: border-box;
+  cursor: pointer;
+  user-select: none;
+}
+.lr-islot__empty:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.lr-islot__empty svg {
+  opacity: 0.45;
+}
+.lr-islot__cap {
+  max-width: 90%;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0.75;
+}
+.lr-islot__ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1.5px dashed currentColor;
+  opacity: 0.35;
+  transition: border-color 0.12s, opacity 0.12s;
+}
+.lr-islot.is-over .lr-islot__frame {
+  outline: 2px solid #c96442;
+  outline-offset: -2px;
+  background: rgba(201, 100, 66, 0.1);
+}
+.lr-islot.is-over .lr-islot__ring {
+  border-color: #c96442;
+  opacity: 1;
+}
+.lr-islot.is-filled .lr-islot__ring {
+  display: none;
+}
+.lr-islot__ctl {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  z-index: 2;
+  white-space: nowrap;
+}
+.lr-islot:hover .lr-islot__ctl,
+.lr-islot__ctl:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.lr-islot__ctl button {
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: 11px/1 system-ui, -apple-system, sans-serif;
+  backdrop-filter: blur(6px);
+}
+.lr-islot__ctl button:hover {
+  background: rgba(0, 0, 0, 0.8);
+}
+.lr-islot__err {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  right: 8px;
+  color: #b3261e;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 4px 6px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+@media print {
+  .lr-islot__ctl {
+    display: none !important;
+  }
+}

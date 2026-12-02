@@ -1,0 +1,61 @@
+/* Paged-document shell (flowing mode of the design tool's <doc-page>). */
+.lr-doc {
+  position: relative;
+  display: block;
+  min-width: max-content;
+  min-height: 100vh;
+  background: #f5f5f4;
+  padding: 48px 24px;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+}
+.lr-doc__sheet {
+  width: var(--doc-page-w);
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(20, 20, 19, 0.12);
+  border-radius: 7px;
+  box-sizing: border-box;
+  padding: var(--doc-page-margin);
+}
+.lr-doc__frame {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lr-doc__frame > * > tr > td,
+.lr-doc__frame > * > tr > th {
+  padding: 0;
+  text-align: left;
+  font-weight: inherit;
+}
+.lr-doc__hdr-space,
+.lr-doc__ftr-space {
+  height: 0;
+}
+/* Typographic defaults for document text (zero specificity so authored text-wrap wins). */
+:where(.lr-doc) :where(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+:where(.lr-doc) :where(p, li, blockquote, figcaption) {
+  text-wrap: pretty;
+}
+@media print {
+  .lr-doc {
+    background: none;
+    padding: 0;
+    min-width: 0;
+    min-height: 0;
+  }
+  .lr-doc__sheet {
+    width: auto;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0 var(--doc-page-margin);
+  }
+  /* The thead/tfoot spacers repeat on every printed page, so they carry the vertical margin. */
+  .lr-doc__hdr-space,
+  .lr-doc__ftr-space {
+    height: var(--doc-page-margin);
+  }
+}

@@ -1,0 +1,320 @@
+/* Record outcome — 300px job queue · form · 420px recent outcomes.
+   This screen's shell is a grid (56px top bar row, border inside the 56px), unlike PageShell's flex column. */
+.ro-shell {
+  padding-left: 80px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  background: #f4f6f9;
+  color: #0f172a;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  min-width: 1240px;
+}
+.ro-shell > .lr-topbar {
+  height: auto;
+}
+.ro {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 420px;
+  min-height: 0;
+}
+.ro select,
+.ro input,
+.ro textarea {
+  font-family: inherit;
+}
+.ro select:focus-visible,
+.ro input:focus-visible,
+.ro textarea:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.ro-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #475569;
+}
+.ro-mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+/* Awaiting outcome queue */
+.ro-jobs {
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+}
+.ro-jobs__head {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  border-bottom: 1px solid #eef2f6;
+  justify-content: space-between;
+}
+.ro-jobs__count {
+  font-size: 12px;
+  color: #64748b;
+}
+.ro-jobs__list {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ro-job {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 6px;
+}
+.ro-job:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.ro-job__top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ro-job__id {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ro-job__dma {
+  font-size: 12px;
+  color: #64748b;
+}
+.ro-job__tag {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.ro-job__where {
+  font-size: 12px;
+  color: #334155;
+}
+
+/* Form column */
+.ro-main {
+  padding: 24px 28px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ro-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ro-head__title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ro-head__eyebrow {
+  font-size: 12px;
+  color: #64748b;
+}
+.ro-head__h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ro-head__meta {
+  font-size: 13px;
+  color: #475569;
+}
+.ro-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ro-card--leak {
+  gap: 16px;
+}
+.ro-find {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ro-find__opt {
+  cursor: pointer;
+  text-align: left;
+  padding: 12px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ro-find__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ro-find__sub {
+  font-size: 12px;
+  color: #64748b;
+}
+.ro-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.ro-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+.ro-select {
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  color: #0f172a;
+  background: #ffffff;
+}
+.ro-input {
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+}
+.ro-textarea {
+  resize: vertical;
+}
+.ro-saved {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+.ro-saved__stat {
+  display: flex;
+  flex-direction: column;
+}
+.ro-saved__k {
+  font-size: 11px;
+  color: #166534;
+}
+.ro-saved__v {
+  font-size: 20px;
+  font-weight: 700;
+  color: #14532d;
+}
+.ro-saved__note {
+  font-size: 12px;
+  color: #166534;
+  margin-left: auto;
+}
+.ro-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ro-photo {
+  height: 120px;
+}
+.ro-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ro-save {
+  cursor: pointer;
+  padding: 11px 18px;
+  border-radius: 6px;
+  border: 0;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ro-save:hover {
+  background: #1d4ed8;
+}
+.ro-msg {
+  font-size: 13px;
+  color: #16a34a;
+}
+
+/* Recent outcomes */
+.ro-recent {
+  background: #ffffff;
+  border-left: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ro-recent__head {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 1px solid #eef2f6;
+}
+.ro-recent__link {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ro-recent__list {
+  overflow: auto;
+}
+.ro-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #eef2f6;
+}
+.ro-row__top {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.ro-row__id {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ro-row__meta {
+  font-size: 12px;
+  color: #64748b;
+}
+.ro-row__found {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  justify-self: end;
+}
+.ro-row__where {
+  font-size: 12px;
+  color: #334155;
+}
+.ro-row__flow {
+  font-size: 12px;
+  color: #475569;
+  justify-self: end;
+}

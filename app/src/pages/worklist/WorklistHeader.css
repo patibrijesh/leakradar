@@ -1,0 +1,93 @@
+.wl-head {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+.wl-head__loc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wl-head__loc-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.wl-head__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.wl-head__stats {
+  display: flex;
+  gap: 28px;
+}
+.wl-head__stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.wl-head__num {
+  font-size: 20px;
+  font-weight: 700;
+}
+.wl-head__num--accent {
+  color: #2563eb;
+}
+.wl-head__cap {
+  font-size: 11px;
+  color: #64748b;
+}
+.wl-head__ai {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+.wl-head__ai.is-on {
+  background: #eff4ff;
+  color: #1d4ed8;
+  border-color: #bfd3fe;
+}
+.wl-head__user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 20px;
+  border-left: 1px solid #e2e8f0;
+}
+.wl-head__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #3730a3;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.wl-head__who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.wl-head__name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wl-head__role {
+  font-size: 11px;
+  color: #64748b;
+}
