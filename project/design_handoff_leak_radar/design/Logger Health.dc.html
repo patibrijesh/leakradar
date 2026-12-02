@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="./lr-data.js"></script>
+<script src="./lr-map.js"></script>
+<script src="./lr-ops.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f4f6f9}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.maplibregl-ctrl-attrib{display:none}
+</style>
+</helmet>
+<dc-import name="App Rail" active="loggers" hint-size="80px,100%" style="position:fixed;left:0;top:0;bottom:0;width:80px;z-index:40"></dc-import>
+<div style="padding-left:80px;box-sizing:border-box;height:100vh;display:grid;grid-template-rows:56px minmax(0,1fr);background:#f4f6f9;color:#0f172a;font-family:'IBM Plex Sans',system-ui,sans-serif;min-width:1240px">
+  <header style="display:flex;align-items:center;gap:28px;padding:0 20px;background:#ffffff;border-bottom:1px solid #e2e8f0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;font-weight:600;color:#334155">Kennington, London · simulated network</span>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:grid;place-items:center;font-size:12px;font-weight:700">JO</div>
+      <div style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:13px;font-weight:600">J. Okafor</span><span style="font-size:11px;color:#64748b">Leakage specialist</span></div>
+    </div>
+  </header>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 560px;min-height:0">
+    <main style="position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;padding:20px;gap:16px">
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+        <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+          <button onClick="{{ k.onClick }}" style="cursor:pointer;text-align:left;background:#ffffff;border:1px solid {{ k.border }};border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:4px">
+            <span style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b"><span style="width:8px;height:8px;border-radius:50%;background:{{ k.color }}"></span>{{ k.label }}</span>
+            <span style="font-size:24px;font-weight:700;color:#0f172a">{{ k.n }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="position:relative;flex:1;min-height:0;border-radius:8px;overflow:hidden;border:1px solid #dbe2ea;background:#e9edf2">
+        <div ref="{{ mapRef }}" style="position:absolute;inset:0"></div>
+        <div style="position:absolute;left:12px;bottom:12px;padding:8px 12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#475569;box-shadow:0 2px 8px rgba(15,23,42,.08);max-width:320px;line-height:1.45">Coverage gaps: <b style="color:#0f172a">{{ gapText }}</b></div>
+      </div>
+    </main>
+    <aside style="background:#ffffff;border-left:1px solid #e2e8f0;display:flex;flex-direction:column;min-height:0">
+      <div style="height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid #eef2f6">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Loggers</span>
+        <span style="font-size:12px;color:#64748b">{{ shown }}</span>
+        <div style="margin-left:auto;display:flex;gap:2px;padding:3px;background:#e6ebf2;border-radius:8px">
+          <sc-for list="{{ typeTabs }}" as="t" hint-placeholder-count="3">
+            <button onClick="{{ t.onClick }}" style="border:0;cursor:pointer;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;background:{{ t.bg }};color:{{ t.ink }};box-shadow:{{ t.shadow }}">{{ t.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:88px 74px minmax(0,1fr) 92px 70px 70px;padding:10px 20px;font-size:12px;color:#64748b;border-bottom:1px solid #eef2f6"><span>Logger</span><span>Type</span><span>DMA</span><span>Status</span><span style="text-align:right">Battery</span><span style="text-align:right">Last data</span></div>
+      <div style="flex:1;overflow:auto">
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10">
+          <div style="display:grid;grid-template-columns:88px 74px minmax(0,1fr) 92px 70px 70px;align-items:center;padding:9px 20px;font-size:13px;border-bottom:1px solid #f1f5f9">
+            <span style="font-family:'IBM Plex Mono',monospace;font-weight:600">{{ r.id }}</span>
+            <span style="color:#475569">{{ r.t }}</span>
+            <span style="color:#334155">{{ r.dma }} · {{ r.mount }}</span>
+            <span><span style="font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;background:{{ r.bg }};color:{{ r.ink }}">{{ r.st }}</span></span>
+            <span style="display:flex;align-items:center;justify-content:flex-end;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:12px"><span style="width:28px;height:6px;border-radius:3px;background:#eef2f6;overflow:hidden"><span style="display:block;height:6px;background:{{ r.batCol }};width:{{ r.batW }}"></span></span>{{ r.bat }}%</span>
+            <span style="text-align:right;font-size:12px;color:{{ r.lastInk }}">{{ r.last }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const ST={Healthy:['#16a34a','#dcfce7','#166534'],'Low battery':['#d97706','#fef3c7','#92400e'],'Stale data':['#7c3aed','#ede9fe','#5b21b6'],Offline:['#dc2626','#fee2e2','#991b1b']};
+const ORDER={Offline:0,'Stale data':1,'Low battery':2,Healthy:3};
+class Component extends DCLogic {
+  state={ready:false,st:null,type:'All'};
+  mapRef=React.createRef(); mk=[];
+  componentDidMount(){
+    const tick=()=>{ if(window.LRData&&window.LRMap&&window.maplibregl&&window.LROps){LRData.ready.then(()=>this.setState({ready:true},()=>this.initMap()));} else this.t=setTimeout(tick,100); };
+    tick();
+  }
+  componentWillUnmount(){clearTimeout(this.t);this.m&&this.m.destroy();}
+  initMap(){ if(this.m||!this.mapRef.current)return;
+    this.m=LRMap.create(this.mapRef.current,{onReady:()=>{const map=this.m.map;this.m.setView('map');
+      ['sim','services','valves','critical','sat','assets','loggers'].forEach(k=>this.m.setLayer(k,false));
+      ['leads','lead-sel','lead-cols'].forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility','none'));
+      const feats=(LRData.loggers&&LRData.loggers.features)||[];
+      LROps.loggers.forEach((lg,i)=>{const f=feats[(i*7)%Math.max(1,feats.length)];if(!f)return;
+        const el=document.createElement('div'),c=ST[lg.st][0];el.title=lg.id+' · '+lg.st;
+        el.style.cssText=`width:${lg.st==='Healthy'?10:14}px;height:${lg.st==='Healthy'?10:14}px;border-radius:${lg.t==='Pressure'?'2px':'50%'};background:${c};border:2px solid #fff;box-shadow:0 1px 3px rgba(15,23,42,.35)`;
+        lg.el=el;this.mk.push(new maplibregl.Marker({element:el}).setLngLat(f.geometry.coordinates).addTo(map));});
+      this.applyFilter();}}); }
+  applyFilter(){ const s=this.state; LROps.loggers.forEach(lg=>{if(!lg.el)return;const on=(!s.st||lg.st===s.st)&&(s.type==='All'||lg.t===s.type);lg.el.style.opacity=on?1:.15;}); }
+  set(p){this.setState(p,()=>this.applyFilter());}
+  renderVals(){
+    const s=this.state,O=window.LROps,L=O?O.loggers:[];
+    const rows=L.filter(l=>(!s.st||l.st===s.st)&&(s.type==='All'||l.t===s.type)).sort((a,b)=>ORDER[a.st]-ORDER[b.st]||a.bat-b.bat);
+    const bad=L.filter(l=>l.st==='Offline'||l.st==='Stale data');
+    const gaps={};bad.forEach(l=>gaps[l.dma]=(gaps[l.dma]||0)+1);
+    const tab=on=>({bg:on?'#ffffff':'transparent',ink:on?'#0f172a':'#475569',shadow:on?'0 1px 2px rgba(15,23,42,.12)':'none'});
+    return {
+      mapRef:this.mapRef,
+      kpis:Object.keys(ST).map(k=>({label:k,n:L.filter(l=>l.st===k).length,color:ST[k][0],border:s.st===k?ST[k][0]:'#e2e8f0',onClick:()=>this.set({st:s.st===k?null:k})})),
+      gapText:Object.keys(gaps).length?Object.entries(gaps).map(([d,n])=>d+' ('+n+' not reporting)').join(', '):'none',
+      shown:rows.length+' of '+L.length,
+      typeTabs:['All','Acoustic','Pressure'].map(t=>({label:t,...tab(s.type===t),onClick:()=>this.set({type:t})})),
+      rows:rows.map(l=>{const c=ST[l.st];return {...l,bg:c[1],ink:c[2],mount:l.fixed?'Fixed':'Lift & shift',batW:l.bat+'%',batCol:l.bat<20?'#dc2626':l.bat<40?'#d97706':'#16a34a',lastInk:/h$/.test(l.last)?'#b91c1c':'#475569'};})
+    };
+  }
+}
+</script>
+</body>
+</html>

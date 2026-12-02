@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="./lr-data.js"></script>
+<script src="./lr-map.js"></script>
+<script src="./lr-ops.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f4f6f9}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.maplibregl-ctrl-attrib{display:none}
+</style>
+</helmet>
+<dc-import name="App Rail" active="crews" hint-size="80px,100%" style="position:fixed;left:0;top:0;bottom:0;width:80px;z-index:40"></dc-import>
+<div style="padding-left:80px;box-sizing:border-box;height:100vh;display:grid;grid-template-rows:56px minmax(0,1fr);background:#f4f6f9;color:#0f172a;font-family:'IBM Plex Sans',system-ui,sans-serif;min-width:1240px">
+  <header style="display:flex;align-items:center;gap:28px;padding:0 20px;background:#ffffff;border-bottom:1px solid #e2e8f0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;font-weight:600;color:#334155">Kennington, London · simulated network</span>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:24px">
+      <sc-for list="{{ counts }}" as="c" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:20px;font-weight:700;color:{{ c.ink }}">{{ c.n }}</span><span style="font-size:11px;color:#64748b">{{ c.label }}</span></div>
+      </sc-for>
+    </div>
+  </header>
+
+  <div style="display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0">
+    <aside style="background:#ffffff;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;min-height:0">
+      <div style="height:48px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #eef2f6;justify-content:space-between">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Needs a crew</span>
+        <span style="font-size:12px;color:#64748b">{{ queueCount }}</span>
+      </div>
+      <div style="flex:1;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:4px">
+        <sc-for list="{{ queue }}" as="q" hint-placeholder-count="5">
+          <button onClick="{{ q.onClick }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:6px;background:{{ q.bg }};box-shadow:{{ q.shadow }}">
+            <div style="height:34px;border-radius:4px;background:{{ q.tint }};color:{{ q.ink }};display:grid;place-items:center;font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600">{{ q.score }}</div>
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600">{{ q.id }}</span><span style="font-size:12px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ q.street }} · {{ q.dma }}</span></div>
+          </button>
+        </sc-for>
+        <sc-if value="{{ queueEmpty }}" hint-placeholder-val="{{ false }}"><span style="padding:12px;font-size:13px;color:#64748b">Every lead scoring 55+ has a crew.</span></sc-if>
+      </div>
+    </aside>
+
+    <main style="position:relative;min-width:0;min-height:0;padding:16px 20px 20px">
+      <div style="position:absolute;inset:16px 20px 20px 20px;border-radius:8px;overflow:hidden;border:1px solid #dbe2ea;background:#e9edf2">
+        <div ref="{{ mapRef }}" style="position:absolute;inset:0"></div>
+        <div style="position:absolute;left:12px;bottom:12px;display:flex;gap:14px;padding:8px 12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#475569;box-shadow:0 2px 8px rgba(15,23,42,.08)">
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#16a34a"></span>Available</span>
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#2563eb"></span>Travelling</span>
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#d97706"></span>On site</span>
+        </div>
+      </div>
+    </main>
+
+    <aside style="background:#ffffff;border-left:1px solid #e2e8f0;display:flex;flex-direction:column;min-height:0">
+      <div style="height:48px;flex:none;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid #eef2f6">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Crews · today</span>
+        <span style="margin-left:auto;font-size:12px;color:#64748b">{{ pickHint }}</span>
+      </div>
+      <div style="flex:1;overflow:auto;display:flex;flex-direction:column">
+        <sc-for list="{{ crews }}" as="c" hint-placeholder-count="5">
+          <div style="padding:14px 20px;border-bottom:1px solid #eef2f6;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="width:10px;height:10px;border-radius:50%;background:{{ c.dot }}"></span>
+              <span style="font-size:14px;font-weight:600">{{ c.id }}</span>
+              <span style="font-size:12px;color:#64748b">{{ c.lead }} · {{ c.size }} people · {{ c.van }}</span>
+              <span style="margin-left:auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;background:{{ c.stBg }};color:{{ c.stInk }}">{{ c.status }}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px">
+              <div style="display:flex;flex-direction:column;gap:1px"><span style="color:#64748b">Job</span><span style="font-family:'IBM Plex Mono',monospace;font-weight:600">{{ c.job }}</span></div>
+              <div style="display:flex;flex-direction:column;gap:1px"><span style="color:#64748b">ETA</span><span style="font-weight:600">{{ c.eta }}</span></div>
+              <div style="display:flex;flex-direction:column;gap:1px"><span style="color:#64748b">Permit to dig</span><span style="font-weight:600;color:{{ c.permitInk }}">{{ c.permit }}</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <sc-for list="{{ c.skills }}" as="k" hint-placeholder-count="2">
+                <span style="font-size:11px;color:#475569;background:#f1f5f9;padding:2px 6px;border-radius:3px">{{ k }}</span>
+              </sc-for>
+              <span style="font-size:12px;color:#64748b;margin-left:auto">{{ c.street }}</span>
+            </div>
+            <button onClick="{{ c.onAssign }}" style="display:{{ c.assignDisplay }};cursor:pointer;padding:8px 12px;border-radius:6px;border:0;background:#2563eb;color:#ffffff;font-size:13px;font-weight:600;text-align:left" style-hover="background:#1d4ed8">{{ c.assignLabel }}</button>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const BANDS=[{min:75,tint:'#fef2f2',ink:'#b91c1c'},{min:55,tint:'#fffbeb',ink:'#b45309'},{min:0,tint:'#f1f5f9',ink:'#475569'}];
+const band=s=>BANDS.find(b=>s>=b.min);
+const ST={Available:['#16a34a','#dcfce7','#166534'],Travelling:['#2563eb','#dbeafe','#1d4ed8'],'On site':['#d97706','#fef3c7','#92400e']};
+class Component extends DCLogic {
+  state={ready:false,sel:null,crews:null};
+  mapRef=React.createRef(); markers={};
+  componentDidMount(){
+    const tick=()=>{ if(window.LRData&&window.LRMap&&window.maplibregl&&window.LROps){LRData.ready.then(()=>{this.setState({ready:true,crews:LROps.crews.map(c=>({...c}))},()=>this.initMap());});} else this.t=setTimeout(tick,100); };
+    tick();
+  }
+  componentWillUnmount(){clearTimeout(this.t);this.m&&this.m.destroy();}
+  initMap(){ if(this.m||!this.mapRef.current)return;
+    this.m=LRMap.create(this.mapRef.current,{onSelect:id=>this.setState({sel:id}),onReady:()=>{this.m.setView('map');['sim','services','valves','critical','sat'].forEach(k=>this.m.setLayer(k,false));this.placeCrews();}}); }
+  crewPos(c,i){ const D=LRData,l=D.leads.find(x=>x.id===c.job);
+    if(l)return [l.c[0]+(c.status==='Travelling'?-0.0022:0.0002),l.c[1]+(c.status==='Travelling'?0.0012:0.0002)];
+    const p=D.ll([-700,500,-200,600,100][i],[-400,300,650,-500,80][i]);return p; }
+  placeCrews(){ if(!this.m||!this.state.crews)return; const map=this.m.map;
+    this.state.crews.forEach((c,i)=>{const pos=this.crewPos(c,i),col=ST[c.status][0];
+      let mk=this.markers[c.id];
+      if(!mk){const el=document.createElement('div');el.style.cssText='display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.25);font:600 12px IBM Plex Sans,sans-serif;color:#0f172a;white-space:nowrap';
+        el.innerHTML='<span style="width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px"></span><span></span>';
+        mk=this.markers[c.id]=new maplibregl.Marker({element:el}).setLngLat(pos).addTo(map);}
+      const el=mk.getElement();el.children[0].style.background=col;el.children[0].textContent=c.id.slice(-1);el.children[1].textContent=c.id+(c.job!=='—'?' · '+c.job:'');mk.setLngLat(pos);});
+  }
+  assign(c){ const id=this.state.sel; if(!id)return;
+    const crews=this.state.crews.map(x=>x.id===c.id?{...x,status:'Travelling',job:id,eta:'09:'+(40+Math.floor(Math.random()*15)),permit:'Requested',street:LRData.leads.find(l=>l.id===id).street}:x);
+    this.setState({crews,sel:null},()=>this.placeCrews()); }
+  renderVals(){
+    const s=this.state,D=s.ready?LRData:null,crews=s.crews||[];
+    const busy=new Set(crews.map(c=>c.job));
+    const q=D?D.leads.filter(l=>l.score>=55&&!busy.has(l.id)).sort((a,b)=>b.score-a.score):[];
+    const selL=D&&s.sel?D.leads.find(l=>l.id===s.sel):null;
+    return {
+      mapRef:this.mapRef,
+      counts:[['Available','#16a34a'],['Travelling','#2563eb'],['On site','#d97706']].map(([k,ink])=>({label:k.toLowerCase(),ink,n:crews.filter(c=>c.status===k).length})),
+      queueCount:q.length+' leads', queueEmpty:!!D&&!q.length,
+      queue:q.map(l=>{const b=band(l.score),on=s.sel===l.id;return {id:l.id,score:l.score,street:l.street,dma:l.dma,tint:b.tint,ink:b.ink,bg:on?'#eff4ff':'transparent',shadow:on?'inset 0 0 0 1px #bfd3fe':'none',
+        onClick:()=>{this.setState({sel:l.id});this.m&&this.m.select(l.id);}};}),
+      pickHint:selL?'Assign '+selL.id+' to an available crew':'Pick a lead to assign',
+      crews:crews.map(c=>{const st=ST[c.status];return {...c,dot:st[0],stBg:st[1],stInk:st[2],permitInk:c.permit==='Granted'?'#166534':c.permit==='—'?'#64748b':'#b45309',
+        assignDisplay:c.status==='Available'&&selL?'block':'none',assignLabel:selL?'Assign '+selL.id:'',onAssign:()=>this.assign(c)};})
+    };
+  }
+}
+</script>
+</body>
+</html>

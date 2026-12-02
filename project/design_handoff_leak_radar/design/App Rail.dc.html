@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="position:relative;width:80px;height:100%;font-family:'IBM Plex Sans',system-ui,sans-serif">
+  <div onClick="{{ close }}" style="display:{{ backdrop }};position:fixed;left:80px;top:0;right:0;bottom:0;background:rgba(15,23,42,.18);z-index:39"></div>
+  <nav aria-label="Main" style="position:absolute;left:0;top:0;bottom:0;width:{{ w }};display:flex;flex-direction:column;background:#ffffff;border-right:1px solid #e2e8f0;box-shadow:{{ shadow }};transition:width .2s ease,box-shadow .2s ease;overflow:hidden;z-index:40">
+    <div style="height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid #e2e8f0;white-space:nowrap">
+      <button onClick="{{ toggle }}" title="{{ toggleLabel }}" aria-label="{{ toggleLabel }}" aria-expanded="{{ expanded }}" style="all:unset;cursor:pointer;flex:none;width:40px;height:40px;border-radius:6px;display:grid;place-items:center;color:#334155" style-hover="background:#f1f5f9;color:#0f172a">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="{{ toggleIcon }}"></path></svg>
+      </button>
+      <a href="Leak%20Radar%20Twin.dc.html" style="display:{{ labelDisplay }};flex-direction:column;line-height:1.2;color:#0f172a;text-decoration:none"><span style="font-size:15px;font-weight:700;letter-spacing:-0.01em">Leak Radar</span><span style="font-size:11px;color:#64748b">Network operations</span></a>
+    </div>
+    <div style="flex:1;overflow-y:auto;overflow-x:hidden;padding:8px {{ listPad }};display:flex;flex-direction:column;gap:6px">
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <div style="height:26px;display:flex;align-items:center;padding:0 8px">
+            <span style="display:{{ labelDisplay }};font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8;white-space:nowrap">{{ g.label }}</span>
+            <span style="display:{{ dividerDisplay }};width:24px;height:1px;background:#e2e8f0"></span>
+          </div>
+          <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+            <a href="{{ it.href }}" onClick="{{ it.onClick }}" title="{{ it.label }}" aria-current="{{ it.current }}" style="height:{{ itemH }};display:flex;flex-direction:{{ itemDir }};align-items:center;justify-content:{{ itemJustify }};gap:{{ itemGap }};padding:{{ itemPad }};border-radius:6px;text-decoration:none;white-space:nowrap;background:{{ it.bg }};color:{{ it.ink }};font-size:14px;font-weight:{{ it.fw }}" style-hover="background:#f1f5f9;color:#0f172a">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="{{ it.d }}"></path></svg>
+              <span style="display:{{ labelDisplay }}">{{ it.label }}</span><span style="display:{{ capDisplay }};font-size:10.5px;line-height:1.1;font-weight:600;text-align:center;white-space:normal">{{ it.short }}</span>
+            </a>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <div style="flex:none;padding:8px {{ listPad }} 12px;border-top:1px solid #e2e8f0;display:flex;flex-direction:column;gap:2px">
+      <button onClick="{{ openAi }}" title="Assistant" style="all:unset;cursor:pointer;height:{{ itemH }};display:flex;flex-direction:{{ itemDir }};align-items:center;justify-content:{{ itemJustify }};gap:{{ itemGap }};padding:{{ itemPad }};border-radius:6px;white-space:nowrap;color:#1d4ed8;font-size:14px;font-weight:600" style-hover="background:#eff4ff">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"></path></svg>
+        <span style="display:{{ labelDisplay }}">Assistant</span><span style="display:{{ capDisplay }};font-size:10.5px;font-weight:600">Assistant</span>
+      </button>
+    </div>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;232px&quot;,&quot;height&quot;:&quot;700px&quot;},&quot;active&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;worklist&quot;,&quot;twin&quot;,&quot;crews&quot;,&quot;outcomes&quot;,&quot;loggers&quot;,&quot;review&quot;],&quot;default&quot;:&quot;worklist&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const NAV=[
+  ['Operate',[['worklist','Worklist','Leak%20Radar%20Twin.dc.html','M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 12L18 6'],
+    ['twin','3D twin','Leak%20Radar%20Twin.dc.html?view=twin','M21 8l-9-5-9 5 9 5 9-5z M3 8v8l9 5 9-5V8 M12 13v8'],
+    ['crews','Crews','Crew%20Dispatch.dc.html','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75']]],
+  ['Field',[['outcomes','Outcomes','Record%20Outcome.dc.html','M9 2h6v4H9z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 14l2 2 4-4'],
+    ['jobpack','Job packs','Job%20Pack.dc.html','M6 9V2h12v7 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v8H6z']]],
+  ['Assets',[['loggers','Loggers','Logger%20Health.dc.html','M22 12h-4l-3 9L9 3l-3 9H2']]],
+  ['Insight',[['review','Weekly review','Weekly%20Review.dc.html','M3 3v18h18 M8 17v-6 M13 17V7 M18 17v-4']]]];
+
+class Component extends DCLogic {
+  state={open:false};
+  setOpen(v){this.setState({open:v});}
+  componentDidMount(){this.onKey=e=>{if(e.key==='Escape'&&this.state.open)this.setOpen(false);};window.addEventListener('keydown',this.onKey);}
+  componentWillUnmount(){window.removeEventListener('keydown',this.onKey);}
+  renderVals(){
+    const open=this.state.open, act=this.props.active??'worklist';
+    const onMain=act==='worklist'||act==='twin';
+    return {
+      w:open?'232px':'80px', shadow:open?'8px 0 24px rgba(15,23,42,.10)':'none',
+      labelDisplay:open?'inline':'none', capDisplay:open?'none':'block', listPad:open?'12px':'6px', itemH:open?'40px':'52px', itemDir:open?'row':'column', itemJustify:open?'flex-start':'center', itemGap:open?'12px':'4px', itemPad:open?'0 10px':'0 2px', dividerDisplay:open?'none':'inline-block',
+      chevron:open?'scaleX(-1)':'none', toggleLabel:open?'Collapse menu':'Expand menu',
+      toggle:()=>this.setOpen(!open), close:()=>this.setOpen(false),
+      backdrop:open?'block':'none', expanded:open?'true':'false',
+      toggleIcon:open?'M18 6L6 18 M6 6l12 12':'M4 6h16 M4 12h16 M4 18h16',
+      openAi:()=>{ if(window.__lrAssistant)window.dispatchEvent(new Event('lr-assistant')); else location.href='Leak%20Radar%20Twin.dc.html?ai=1'; },
+      groups:NAV.map(([label,items])=>({label,items:items.map(([k,lab,href,d])=>{const on=k===act;
+        return {label:lab,short:k==='review'?'Review':lab,href,d,current:on?'page':'false',bg:on?'#eff4ff':'transparent',ink:on?'#1d4ed8':'#334155',fw:on?600:500,
+          onClick:onMain&&(k==='worklist'||k==='twin')?(e=>{e.preventDefault();this.setOpen(false);window.dispatchEvent(new CustomEvent('lr-view',{detail:k==='twin'?'twin':'radar'}));}):undefined};})}))
+    };
+  }
+}
+</script>
+</body>
+</html>

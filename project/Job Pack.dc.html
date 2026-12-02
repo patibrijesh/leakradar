@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="./lr-data.js"></script>
+<script src="./lr-ops.js"></script>
+<script src="./doc-page.js"></script>
+<style>
+body{margin:0}
+a{color:#1d4ed8;text-decoration:none}a:hover{color:#1e40af}
+doc-page:not(:defined){visibility:hidden}
+</style>
+</helmet>
+<doc-page margin="0.6in" size="a4">
+  <div style="font-family:'IBM Plex Sans',sans-serif;color:#0f172a;font-size:11pt;line-height:1.45;display:flex;flex-direction:column;gap:18pt">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:10pt">
+      <div style="display:flex;flex-direction:column;gap:2pt">
+        <span style="font-size:9pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Crew job pack · Leak Radar</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:24pt;font-weight:600;line-height:1.1">{{ l.id }}</span>
+        <span style="font-size:12pt">{{ l.street }}, Kennington, London · DMA {{ l.dma }}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2pt;font-size:10pt;color:#334155">
+        <span>Issued Tue 2 Dec 2026, 09:20</span>
+        <span>Crew: {{ crew }}</span>
+        <span>Score <b style="font-family:'IBM Plex Mono',monospace;color:#0f172a">{{ l.score }}</b> · {{ bandLabel }}</span>
+      </div>
+    </div>
+
+    <div style="display:{{ loadingDisplay }};font-size:11pt;color:#64748b">Loading lead data…</div>
+
+    <section style="display:flex;flex-direction:column;gap:6pt;break-inside:avoid">
+      <h2 style="margin:0;font-size:12pt">Why this lead</h2>
+      <p style="margin:0">{{ l.reason }}</p>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt">
+        <thead><tr><th style="text-align:left;border-bottom:1px solid #94a3b8;padding:4pt 0;width:60pt">Source</th><th style="text-align:left;border-bottom:1px solid #94a3b8;padding:4pt 0">Evidence</th><th style="text-align:right;border-bottom:1px solid #94a3b8;padding:4pt 0;width:40pt">Points</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ ev }}" as="e" hint-placeholder-count="3">
+            <tr><td style="padding:4pt 0;border-bottom:1px solid #e2e8f0;font-family:'IBM Plex Mono',monospace">{{ e.src }}</td><td style="padding:4pt 0;border-bottom:1px solid #e2e8f0">{{ e.text }}</td><td style="padding:4pt 0;border-bottom:1px solid #e2e8f0;text-align:right">+{{ e.pts }}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+
+    <section style="display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #94a3b8;break-inside:avoid">
+      <div style="padding:8pt;display:flex;flex-direction:column"><span style="font-size:9pt;color:#475569">Pipe</span><b>{{ l.pipe }}</b></div>
+      <div style="padding:8pt;border-left:1px solid #94a3b8;display:flex;flex-direction:column"><span style="font-size:9pt;color:#475569">Nearest logger</span><b>{{ l.logger }}</b></div>
+      <div style="padding:8pt;border-left:1px solid #94a3b8;display:flex;flex-direction:column"><span style="font-size:9pt;color:#475569">Grid reference</span><b style="font-family:'IBM Plex Mono',monospace">{{ coords }}</b></div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:6pt;break-inside:avoid">
+      <h2 style="margin:0;font-size:12pt">Isolation: shut in this order</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt">
+        <thead><tr><th style="text-align:left;border-bottom:1px solid #94a3b8;padding:4pt 0;width:24pt">#</th><th style="text-align:left;border-bottom:1px solid #94a3b8;padding:4pt 0">Valve</th><th style="text-align:left;border-bottom:1px solid #94a3b8;padding:4pt 0">Distance from leak</th><th style="text-align:left;border-bottom:1px solid #94a3b8;padding:4pt 0;width:70pt">Shut ✓</th><th style="text-align:left;border-bottom:1px solid #94a3b8;padding:4pt 0;width:70pt">Reopened ✓</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ valves }}" as="v" hint-placeholder-count="3">
+            <tr><td style="padding:6pt 0;border-bottom:1px solid #e2e8f0">{{ v.n }}</td><td style="padding:6pt 0;border-bottom:1px solid #e2e8f0;font-family:'IBM Plex Mono',monospace;font-weight:600">{{ v.id }}</td><td style="padding:6pt 0;border-bottom:1px solid #e2e8f0">{{ v.d }} m</td><td style="padding:6pt 0;border-bottom:1px solid #e2e8f0">☐</td><td style="padding:6pt 0;border-bottom:1px solid #e2e8f0">☐</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <p style="margin:0;font-size:10pt;color:#334155">{{ isoSummary }}</p>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:6pt;break-inside:avoid">
+      <h2 style="margin:0;font-size:12pt">Call before you shut off</h2>
+      <sc-for list="{{ calls }}" as="c" hint-placeholder-count="1">
+        <div style="display:grid;grid-template-columns:150pt 1fr 90pt;gap:8pt;padding:5pt 0;border-bottom:1px solid #e2e8f0;font-size:10pt">
+          <b>{{ c.label }}</b><span>{{ c.action }}</span><span style="font-family:'IBM Plex Mono',monospace;text-align:right">{{ c.phone }}</span>
+        </div>
+      </sc-for>
+      <div style="display:grid;grid-template-columns:150pt 1fr 90pt;gap:8pt;padding:5pt 0;border-bottom:1px solid #e2e8f0;font-size:10pt"><b>Network control</b><span>Confirm isolation start and end times</span><span style="font-family:'IBM Plex Mono',monospace;text-align:right">020 7946 0001</span></div>
+      <div style="display:grid;grid-template-columns:150pt 1fr 90pt;gap:8pt;padding:5pt 0;border-bottom:1px solid #e2e8f0;font-size:10pt"><b>Street works</b><span>Permit reference and traffic management</span><span style="font-family:'IBM Plex Mono',monospace;text-align:right">020 7946 0002</span></div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:6pt;break-inside:avoid">
+      <h2 style="margin:0;font-size:12pt">On site</h2>
+      <ul style="margin:0;padding-left:14pt;font-size:10pt;display:flex;flex-direction:column;gap:3pt">
+        <li>Check utility plans and scan with CAT and Genny before breaking ground.</li>
+        <li>Confirm leak position with ground microphone or correlator before excavating.</li>
+        <li>Flush after repair until water runs clear. Take a sample if the main was depressurised for more than 4 hours.</li>
+        <li>Record the outcome in Leak Radar with photos before leaving site.</li>
+      </ul>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:6pt;break-inside:avoid">
+      <h2 style="margin:0;font-size:12pt">Crew notes</h2>
+      <div style="height:90pt;border:1px solid #94a3b8"></div>
+    </section>
+    <span style="font-size:8pt;color:#64748b">Network data is simulated for demonstration. Streets and buildings © OpenStreetMap contributors.</span>
+  </div>
+</doc-page>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const CC_ACTION={H:'Notify site manager. Arrange alternative supply.',D:'Priority Services Register. Deliver bottled water first.',C:'Priority Services Register. 24 h notice and bottled water.',S:'Notify head teacher. Work outside school hours.'};
+class Component extends DCLogic {
+  state={ready:false};
+  componentDidMount(){ const tick=()=>{ if(window.LRData&&window.LROps){LRData.ready.then(()=>this.setState({ready:true}));} else this.t=setTimeout(tick,100); }; tick(); }
+  componentWillUnmount(){clearTimeout(this.t);}
+  renderVals(){
+    const id=new URLSearchParams(location.search).get('lead')||'LR-2417';
+    const D=this.state.ready?LRData:null, l=D?(D.leads.find(x=>x.id===id)||D.leads[0]):null;
+    if(!l) return {l:{id},loadingDisplay:'block',ev:[],valves:[],calls:[],crew:'',bandLabel:'',coords:'',isoSummary:''};
+    const O=window.LROps,crew=(O.crews.find(c=>c.job===l.id)||{}).id||'To be assigned';
+    return {
+      l, loadingDisplay:'none', crew, bandLabel:l.score>=75?'Act now':l.score>=55?'Investigate':'Monitor',
+      coords:l.c[1].toFixed(5)+', '+l.c[0].toFixed(5),
+      ev:l.ev.map(([src,text,pts])=>({src,text,pts})),
+      valves:l.iso?l.iso.valves.map((v,i)=>({n:i+1,id:v.id,d:v.d})):[],
+      isoSummary:l.iso?l.iso.props+' properties lose supply, including '+l.iso.smart+' with smart meters. Shutdown radius about '+l.iso.r+' m.':'',
+      calls:l.iso?l.iso.critical.map((c,i)=>({label:c.label,action:CC_ACTION[c.t],phone:O.phone(i+l.score%7)})):[]
+    };
+  }
+}
+</script>
+</body>
+</html>

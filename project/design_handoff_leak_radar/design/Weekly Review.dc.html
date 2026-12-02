@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<script src="./lr-ops.js"></script>
+<style>
+html,body{margin:0;background:#f4f6f9}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+</style>
+</helmet>
+<dc-import name="App Rail" active="review" hint-size="80px,100%" style="position:fixed;left:0;top:0;bottom:0;width:80px;z-index:40"></dc-import>
+<div style="padding-left:80px;box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;background:#f4f6f9;color:#0f172a;font-family:'IBM Plex Sans',system-ui,sans-serif;min-width:1240px">
+  <header style="height:56px;flex:none;display:flex;align-items:center;gap:28px;padding:0 20px;background:#ffffff;border-bottom:1px solid #e2e8f0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;font-weight:600;color:#334155">Kennington, London · simulated network</span>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:grid;place-items:center;font-size:12px;font-weight:700">JO</div>
+      <div style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:13px;font-weight:600">J. Okafor</span><span style="font-size:11px;color:#64748b">Leakage specialist</span></div>
+    </div>
+  </header>
+
+  <main style="padding:24px 28px 40px;display:flex;flex-direction:column;gap:20px;max-width:1440px;width:100%;box-sizing:border-box;margin:0 auto">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:12px;color:#64748b">Weekly review</span>
+        <h1 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.01em">Week {{ wk.w }} · from {{ wk.from }}</h1>
+      </div>
+      <div style="display:flex;gap:2px;padding:3px;background:#e6ebf2;border-radius:8px">
+        <sc-for list="{{ weekTabs }}" as="t" hint-placeholder-count="6">
+          <button onClick="{{ t.onClick }}" style="border:0;cursor:pointer;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;background:{{ t.bg }};color:{{ t.ink }};box-shadow:{{ t.shadow }}">{{ t.w }}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">
+      <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="5">
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:6px">
+          <span style="font-size:12px;color:#64748b">{{ k.label }}</span>
+          <span style="font-size:26px;font-weight:700;letter-spacing:-0.01em">{{ k.value }}</span>
+          <span style="font-size:12px;font-weight:600;color:{{ k.deltaInk }}">{{ k.delta }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <span style="display:{{ partialDisplay }};font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:8px 12px;border-radius:6px">This week is in progress: figures cover Monday and Tuesday only.</span>
+
+    <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px">
+      <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;align-items:center;gap:16px">
+          <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Leads per week</span>
+          <span style="margin-left:auto;display:flex;gap:14px;font-size:12px;color:#475569">
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#cbd5e1"></span>Detected</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#93c5fd"></span>Sent to crew</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#2563eb"></span>Confirmed</span>
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;height:220px;align-items:end;border-bottom:1px solid #e2e8f0;padding-bottom:0">
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+            <button onClick="{{ b.onClick }}" style="all:unset;cursor:pointer;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;border-radius:4px 4px 0 0;background:{{ b.bg }};padding:0 6px">
+              <div title="Detected" style="flex:1;max-width:22px;border-radius:3px 3px 0 0;background:#cbd5e1;height:{{ b.det }}"></div>
+              <div title="Sent" style="flex:1;max-width:22px;border-radius:3px 3px 0 0;background:#93c5fd;height:{{ b.sent }}"></div>
+              <div title="Confirmed" style="flex:1;max-width:22px;border-radius:3px 3px 0 0;background:#2563eb;height:{{ b.conf }}"></div>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:-8px">
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:12px;font-weight:{{ b.fw }};color:#0f172a">{{ b.w }}</span><span style="font-size:11px;color:#64748b">{{ b.hit }} hit rate</span></div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Hit rate by source · last 6 weeks</span>
+        <sc-for list="{{ sources }}" as="r" hint-placeholder-count="5">
+          <div style="display:grid;grid-template-columns:120px minmax(0,1fr) 92px;gap:12px;align-items:center">
+            <span style="font-size:13px;color:#1e293b">{{ r.label }}</span>
+            <div style="height:10px;border-radius:5px;background:#eef2f6"><div style="height:10px;border-radius:5px;background:{{ r.color }};width:{{ r.pct }}"></div></div>
+            <span style="font-size:12px;color:#475569;text-align:right"><b style="color:#0f172a">{{ r.pct }}</b> · {{ r.conf }}/{{ r.sent }}</span>
+          </div>
+        </sc-for>
+        <p style="margin:4px 0 0;font-size:12px;line-height:1.5;color:#64748b">Hit rate is confirmed leaks divided by leads sent to a crew. A lead counts for every source that contributed evidence.</p>
+      </section>
+    </div>
+
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px">
+      <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+        <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0"><span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">By DMA · last 6 weeks</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));font-size:12px;color:#64748b;padding:10px 20px;border-bottom:1px solid #eef2f6"><span>DMA</span><span style="text-align:right">Sent</span><span style="text-align:right">Hit rate</span><span style="text-align:right">Saved (Ml/d)</span></div>
+        <sc-for list="{{ dmas }}" as="d" hint-placeholder-count="4">
+          <div style="display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));font-size:14px;padding:12px 20px;border-bottom:1px solid #eef2f6">
+            <span style="font-weight:500">{{ d.name }}</span><span style="text-align:right;font-family:'IBM Plex Mono',monospace">{{ d.sent }}</span><span style="text-align:right;font-family:'IBM Plex Mono',monospace">{{ d.hit }}</span><span style="text-align:right;font-family:'IBM Plex Mono',monospace">{{ d.saved }}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+        <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center"><span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Recent outcomes</span><a href="Record%20Outcome.dc.html" style="margin-left:auto;font-size:12px;font-weight:600">Record an outcome</a></div>
+        <div style="display:grid;grid-template-columns:90px 70px minmax(0,1.3fr) minmax(0,1fr) 130px 80px;font-size:12px;color:#64748b;padding:10px 20px;border-bottom:1px solid #eef2f6"><span>Lead</span><span>Date</span><span>Street</span><span>Failure</span><span>Result</span><span style="text-align:right">Saved</span></div>
+        <sc-for list="{{ outcomes }}" as="o" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:90px 70px minmax(0,1.3fr) minmax(0,1fr) 130px 80px;align-items:center;font-size:13px;padding:10px 20px;border-bottom:1px solid #eef2f6">
+            <span style="font-family:'IBM Plex Mono',monospace;font-weight:600">{{ o.id }}</span><span style="color:#64748b">{{ o.date }}</span><span>{{ o.street }}</span><span style="color:#475569">{{ o.type }}</span>
+            <span><span style="font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;background:{{ o.bg }};color:{{ o.ink }}">{{ o.found }}</span></span>
+            <span style="text-align:right;font-family:'IBM Plex Mono',monospace;color:#475569">{{ o.flowText }}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const FC={'Leak confirmed':['#dcfce7','#166534'],'No leak found':['#f1f5f9','#475569'],'Customer-side':['#fef3c7','#92400e']};
+const SC={ACO:'#2563eb',DMA:'#0891b2',SAT:'#7c3aed',CUST:'#d97706',MTR:'#0d9488'};
+const pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+class Component extends DCLogic {
+  state={wi:4};
+  renderVals(){
+    const O=window.LROps; if(!O) return {weekTabs:[],kpis:[],bars:[],sources:[],dmas:[],outcomes:[],wk:{},partialDisplay:'none'};
+    const W=O.weeks,i=this.state.wi,w=W[i],p=W[i-1],mx=Math.max(...W.map(x=>x.det));
+    const d=(a,b,unit,inv)=>{if(b==null)return ['—','#64748b'];const x=a-b;const good=inv?x<0:x>0;return [(x>0?'+':'')+(Number.isInteger(x)?x:x.toFixed(2))+unit+' vs '+p.w,x===0?'#64748b':good?'#16a34a':'#dc2626'];};
+    const hr=w.sent?w.conf/w.sent:0,phr=p&&p.sent?p.conf/p.sent:null;
+    const K=[['Leads detected',w.det,d(w.det,p&&p.det,'')],['Sent to crews',w.sent,d(w.sent,p&&p.sent,'')],['Confirmed leaks',w.conf,d(w.conf,p&&p.conf,'')],
+      ['Hit rate',pc(w.conf,w.sent),phr==null?['—','#64748b']:d(Math.round(hr*100),Math.round(phr*100),' pts')],['Leakage reduced',w.saved+' Ml/d',d(w.saved,p&&p.saved,' Ml/d')]];
+    const tab=on=>({bg:on?'#ffffff':'transparent',ink:on?'#0f172a':'#475569',shadow:on?'0 1px 2px rgba(15,23,42,.12)':'none'});
+    return {
+      wk:w, partialDisplay:w.partial?'block':'none',
+      weekTabs:W.map((x,k)=>({w:x.w,...tab(k===i),onClick:()=>this.setState({wi:k})})),
+      kpis:K.map(([label,value,[delta,deltaInk]])=>({label,value,delta,deltaInk})),
+      bars:W.map((x,k)=>({w:x.w,det:x.det/mx*100+'%',sent:x.sent/mx*100+'%',conf:x.conf/mx*100+'%',hit:pc(x.conf,x.sent),fw:k===i?700:500,bg:k===i?'#f1f5fb':'transparent',onClick:()=>this.setState({wi:k})})),
+      sources:O.bySource.map(r=>({...r,pct:pc(r.conf,r.sent),color:SC[r.k]})),
+      dmas:O.byDma.map(r=>({...r,hit:pc(r.conf,r.sent),saved:r.saved.toFixed(2)})),
+      outcomes:O.outcomes.map(r=>{const c=FC[r.found]||FC['No leak found'];return {...r,bg:c[0],ink:c[1],flowText:r.flow?r.flow.toFixed(2)+' l/s':'—'};})
+    };
+  }
+}
+</script>
+</body>
+</html>

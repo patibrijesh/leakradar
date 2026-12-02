@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<script src="./lr-ops.js"></script>
+<script src="./image-slot.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#f4f6f9}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+button,input,select,textarea{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+</style>
+</helmet>
+<dc-import name="App Rail" active="outcomes" hint-size="80px,100%" style="position:fixed;left:0;top:0;bottom:0;width:80px;z-index:40"></dc-import>
+<div style="padding-left:80px;box-sizing:border-box;min-height:100vh;display:grid;grid-template-rows:56px minmax(0,1fr);background:#f4f6f9;color:#0f172a;font-family:'IBM Plex Sans',system-ui,sans-serif;min-width:1240px">
+  <header style="display:flex;align-items:center;gap:28px;padding:0 20px;background:#ffffff;border-bottom:1px solid #e2e8f0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;font-weight:600;color:#334155">Kennington, London · simulated network</span>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:grid;place-items:center;font-size:12px;font-weight:700">JO</div>
+      <div style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:13px;font-weight:600">J. Okafor</span><span style="font-size:11px;color:#64748b">Leakage specialist</span></div>
+    </div>
+  </header>
+
+  <div style="display:grid;grid-template-columns:300px minmax(0,1fr) 420px;min-height:0">
+    <aside style="background:#ffffff;border-right:1px solid #e2e8f0;display:flex;flex-direction:column">
+      <div style="height:48px;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #eef2f6;justify-content:space-between">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Awaiting outcome</span>
+        <span style="font-size:12px;color:#64748b">{{ pendingCount }}</span>
+      </div>
+      <div style="padding:8px 10px;display:flex;flex-direction:column;gap:4px">
+        <sc-for list="{{ jobs }}" as="j" hint-placeholder-count="4">
+          <button onClick="{{ j.onClick }}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:6px;background:{{ j.bg }};box-shadow:{{ j.shadow }};opacity:{{ j.opacity }}">
+            <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600">{{ j.id }}</span><span style="font-size:12px;color:#64748b">{{ j.dma }}</span><span style="margin-left:auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;background:{{ j.tagBg }};color:{{ j.tagInk }}">{{ j.tag }}</span></div>
+            <span style="font-size:12px;color:#334155">{{ j.street }} · {{ j.crew }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </aside>
+
+    <main style="padding:24px 28px;overflow:auto;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:12px;color:#64748b">Record outcome</span>
+          <h1 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.01em"><span style="font-family:'IBM Plex Mono',monospace">{{ job.id }}</span> · {{ job.street }}</h1>
+          <span style="font-size:13px;color:#475569">DMA {{ job.dma }} · {{ job.pipe }} · {{ job.crew }} · predicted score {{ job.score }}</span>
+        </div>
+      </div>
+
+      <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">What did the crew find?</span>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+          <sc-for list="{{ findOpts }}" as="o" hint-placeholder-count="4">
+            <button onClick="{{ o.onClick }}" style="cursor:pointer;text-align:left;padding:12px;border-radius:6px;display:flex;flex-direction:column;gap:3px;background:{{ o.bg }};border:1px solid {{ o.border }}">
+              <span style="font-size:14px;font-weight:600;color:{{ o.ink }}">{{ o.label }}</span>
+              <span style="font-size:12px;color:#64748b">{{ o.sub }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="display:{{ leakDisplay }};background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:20px;flex-direction:column;gap:16px">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Leak and repair</span>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Asset
+            <select value="{{ f.asset }}" onChange="{{ setAsset }}" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;color:#0f172a;background:#ffffff">
+              <option>Main</option><option>Service pipe</option><option>Fitting / ferrule</option><option>Valve</option><option>Hydrant</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Failure type
+            <select value="{{ f.failure }}" onChange="{{ setFailure }}" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;color:#0f172a;background:#ffffff">
+              <option>Circumferential crack</option><option>Longitudinal split</option><option>Joint failure</option><option>Corrosion pit</option><option>Ferrule leak</option><option>Gland leak</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Repair
+            <select value="{{ f.repair }}" onChange="{{ setRepair }}" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;color:#0f172a;background:#ffffff">
+              <option>Repair clamp</option><option>Collar repair</option><option>Section replaced</option><option>Joint remade</option><option>Ferrule replaced</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Distance from predicted point (m)
+            <input type="number" value="{{ f.dist }}" onChange="{{ setDist }}" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Night flow before (l/s)
+            <input type="number" step="0.01" value="{{ f.before }}" onChange="{{ setBefore }}" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Night flow after (l/s)
+            <input type="number" step="0.01" value="{{ f.after }}" onChange="{{ setAfter }}" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px">
+          </label>
+        </div>
+        <div style="display:flex;align-items:center;gap:24px;padding:12px 14px;border-radius:6px;background:#f0fdf4;border:1px solid #bbf7d0">
+          <div style="display:flex;flex-direction:column"><span style="font-size:11px;color:#166534">Leakage reduced</span><span style="font-size:20px;font-weight:700;color:#14532d">{{ saved }} l/s</span></div>
+          <div style="display:flex;flex-direction:column"><span style="font-size:11px;color:#166534">Per day</span><span style="font-size:20px;font-weight:700;color:#14532d">{{ savedDay }} m³</span></div>
+          <span style="font-size:12px;color:#166534;margin-left:auto">Night flow is read from district meter {{ job.meter }}</span>
+        </div>
+      </section>
+
+      <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Site</span>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Surface
+            <select style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;color:#0f172a;background:#ffffff"><option>Carriageway</option><option>Footway</option><option>Verge</option><option>Private land</option></select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Reinstatement
+            <select style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;color:#0f172a;background:#ffffff"><option>Interim</option><option>Permanent</option><option>Not required</option></select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Supply interrupted (min)
+            <input type="number" value="185" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px">
+          </label>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569">Crew notes
+          <textarea rows="3" value="{{ f.notes }}" onChange="{{ setNotes }}" placeholder="What the crew saw, anything the model should learn from" style="padding:9px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;resize:vertical"></textarea>
+        </label>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+          <div style="height:120px"><image-slot id="outcome-photo-1" shape="rounded" radius="6" placeholder="Photo: leak before repair"></image-slot></div>
+          <div style="height:120px"><image-slot id="outcome-photo-2" shape="rounded" radius="6" placeholder="Photo: repair fitted"></image-slot></div>
+          <div style="height:120px"><image-slot id="outcome-photo-3" shape="rounded" radius="6" placeholder="Photo: reinstatement"></image-slot></div>
+        </div>
+      </section>
+
+      <div style="display:flex;gap:10px;align-items:center">
+        <button onClick="{{ submit }}" style="cursor:pointer;padding:11px 18px;border-radius:6px;border:0;background:#2563eb;color:#ffffff;font-size:14px;font-weight:600" style-hover="background:#1d4ed8">Save outcome</button>
+        <span style="font-size:13px;color:#16a34a">{{ savedMsg }}</span>
+      </div>
+    </main>
+
+    <aside style="background:#ffffff;border-left:1px solid #e2e8f0;display:flex;flex-direction:column;min-height:0">
+      <div style="height:48px;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid #eef2f6">
+        <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Recent outcomes</span>
+        <a href="Weekly%20Review.dc.html" style="margin-left:auto;font-size:12px;font-weight:600">Weekly review</a>
+      </div>
+      <div style="overflow:auto">
+        <sc-for list="{{ recent }}" as="r" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 20px;border-bottom:1px solid #eef2f6">
+            <div style="display:flex;gap:8px;align-items:baseline"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600">{{ r.id }}</span><span style="font-size:12px;color:#64748b">{{ r.date }} · {{ r.crew }}</span></div>
+            <span style="font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;background:{{ r.bg }};color:{{ r.ink }};justify-self:end">{{ r.found }}</span>
+            <span style="font-size:12px;color:#334155">{{ r.street }} · {{ r.type }}</span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#475569;justify-self:end">{{ r.flowText }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const JOBS=[
+  {id:'LR-2417',dma:'Kennington',street:'Kennington Lane',crew:'Crew 2',pipe:'150 mm cast iron · 1934',score:87,meter:'DM-04',before:3.42,tag:'En route'},
+  {id:'LR-2409',dma:'Walworth',street:'Penton Place',crew:'Crew 1',pipe:'125 mm ductile iron · 1968',score:81,meter:'DM-07',before:2.96,tag:'On site'},
+  {id:'LR-2421',dma:'Camberwell',street:'Camberwell New Road',crew:'Crew 3',pipe:'100 mm PVC · 1987',score:74,meter:'DM-11',before:1.88,tag:'Assigned'},
+  {id:'LR-2425',dma:'Kennington',street:'Cleaver Square',crew:'Crew 4',pipe:'100 mm PE · 2004',score:63,meter:'DM-04',before:3.10,tag:'Assigned'}];
+const FIND=[['leak','Leak confirmed','Repaired on site'],['none','No leak found','Ground and fittings checked'],['cust','Customer-side','Supply pipe on private land'],['other','Other utility','Sewer, drainage or another network']];
+const FC={'Leak confirmed':['#dcfce7','#166534'],'No leak found':['#f1f5f9','#475569'],'Customer-side':['#fef3c7','#92400e'],'Other utility':['#ede9fe','#5b21b6']};
+class Component extends DCLogic {
+  state={sel:'LR-2417',done:{},find:'leak',f:{asset:'Main',failure:'Circumferential crack',repair:'Repair clamp',dist:6,before:3.42,after:3.14,notes:''},added:[],msg:''};
+  pick(id){const j=JOBS.find(x=>x.id===id);this.setState({sel:id,msg:'',find:'leak',f:{...this.state.f,before:j.before,after:+(j.before-0.28).toFixed(2),notes:''}});}
+  setF(k,v){this.setState({f:{...this.state.f,[k]:v},msg:''});}
+  renderVals(){
+    const s=this.state,O=window.LROps,j=JOBS.find(x=>x.id===s.sel),f=s.f;
+    const sv=s.find==='leak'?Math.max(0,(+f.before||0)-(+f.after||0)):0;
+    const label=FIND.find(x=>x[0]===s.find)[1];
+    const recent=[...s.added,...(O?O.outcomes:[])].map(r=>{const c=FC[r.found]||FC['No leak found'];return {...r,bg:c[0],ink:c[1],flowText:r.flow?'−'+r.flow.toFixed(2)+' l/s':'—'};});
+    return {
+      pendingCount:JOBS.filter(x=>!s.done[x.id]).length+' jobs',
+      jobs:JOBS.map(x=>{const on=x.id===s.sel,d=s.done[x.id];return {...x,bg:on?'#eff4ff':'transparent',shadow:on?'inset 0 0 0 1px #bfd3fe':'none',opacity:d?.5:1,
+        tag:d?'Recorded':x.tag,tagBg:d?'#dcfce7':'#f1f5f9',tagInk:d?'#166534':'#475569',onClick:()=>this.pick(x.id)};}),
+      job:j,f,
+      findOpts:FIND.map(([k,lab,sub])=>{const on=s.find===k;return {label:lab,sub,bg:on?'#eff4ff':'#ffffff',border:on?'#2563eb':'#e2e8f0',ink:on?'#1d4ed8':'#0f172a',onClick:()=>this.setState({find:k,msg:''})};}),
+      leakDisplay:s.find==='leak'?'flex':'none',
+      saved:sv.toFixed(2), savedDay:(sv*86.4).toFixed(1),
+      setAsset:e=>this.setF('asset',e.target.value), setFailure:e=>this.setF('failure',e.target.value), setRepair:e=>this.setF('repair',e.target.value),
+      setDist:e=>this.setF('dist',e.target.value), setBefore:e=>this.setF('before',e.target.value), setAfter:e=>this.setF('after',e.target.value), setNotes:e=>this.setF('notes',e.target.value),
+      submit:()=>{const row={id:j.id,date:'2 Dec',dma:j.dma,street:j.street,crew:j.crew,found:label,type:s.find==='leak'?f.failure:'—',flow:sv,score:j.score};
+        const next=JOBS.find(x=>x.id!==j.id&&!s.done[x.id]);
+        this.setState({added:[row,...s.added],done:{...s.done,[j.id]:true},msg:j.id+' saved. The scoring model will use this result.'});
+        if(next)setTimeout(()=>this.pick(next.id),900);},
+      savedMsg:s.msg, recent
+    };
+  }
+}
+</script>
+</body>
+</html>

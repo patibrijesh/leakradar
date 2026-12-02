@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="./lr-data.js"></script>
+<script src="./lr-map.js"></script>
+<script src="./lr-ops.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f4f6f9}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@keyframes lrsweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes lrping{0%{transform:scale(1);opacity:.55}16%{transform:scale(3);opacity:0}100%{transform:scale(3);opacity:0}}
+.maplibregl-ctrl-attrib{display:none}
+</style>
+</helmet>
+<dc-import name="App Rail" active="{{ railActive }}" hint-size="80px,100%" style="position:fixed;left:0;top:0;bottom:0;width:80px;z-index:40"></dc-import>
+
+<div style="padding-left:80px;box-sizing:border-box;height:100vh;display:grid;grid-template-rows:56px minmax(0,1fr);background:#f4f6f9;color:#0f172a;font-family:'IBM Plex Sans',system-ui,sans-serif;min-width:1240px">
+
+  <header style="display:flex;align-items:center;gap:28px;padding:0 20px;background:#ffffff;border-bottom:1px solid #e2e8f0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;font-weight:600;color:#334155">Kennington, London · OSM streets · simulated network</span>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:28px">
+      <div style="display:flex;gap:28px">
+        <div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:20px;font-weight:700">{{ detected }}</span><span style="font-size:11px;color:#64748b">detected</span></div>
+        <div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:20px;font-weight:700;color:#2563eb">{{ toDecide }}</span><span style="font-size:11px;color:#64748b">to decide</span></div>
+        <div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:20px;font-weight:700">{{ withCrews }}</span><span style="font-size:11px;color:#64748b">with crews</span></div>
+      </div>
+      <button onClick="{{ toggleAi }}" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:6px;font-size:13px;font-weight:600;background:{{ aiBtnBg }};color:{{ aiBtnInk }};border:1px solid {{ aiBtnBorder }}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"></path></svg>
+        Assistant
+      </button>
+      <div style="display:flex;align-items:center;gap:10px;padding-left:20px;border-left:1px solid #e2e8f0">
+        <div style="width:32px;height:32px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:grid;place-items:center;font-size:12px;font-weight:700">JO</div>
+        <div style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:13px;font-weight:600">J. Okafor</span><span style="font-size:11px;color:#64748b">Leakage specialist</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div style="display:grid;grid-template-columns:{{ leftCol }} minmax(0,1fr) 380px;transition:grid-template-columns .22s ease;min-height:0">
+
+    <aside style="display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;background:#ffffff;border-right:1px solid #e2e8f0">
+      <div style="height:48px;flex:none;padding:0 8px 0 {{ headPad }};display:flex;align-items:center;gap:8px;border-bottom:1px solid #eef2f6">
+        <span style="display:{{ expandedFlex }};font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569;white-space:nowrap">Worklist</span>
+        <span style="display:{{ expandedFlex }};font-size:12px;color:#64748b;margin-left:auto;white-space:nowrap">Tue 2 Dec · 09:14</span>
+        <button onClick="{{ toggleLeft }}" title="{{ toggleTitle }}" aria-label="{{ toggleTitle }}" style="flex:none;width:32px;height:32px;margin-left:{{ toggleMargin }};border:1px solid #e2e8f0;border-radius:6px;background:#ffffff;cursor:pointer;display:grid;place-items:center;color:#475569" style-hover="background:#f1f5f9;color:#0f172a">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:{{ chevronRot }};transition:transform .22s ease"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M15 10l-2 2 2 2"></path></svg>
+        </button>
+      </div>
+      <div style="display:{{ railFlex }};flex:1;overflow:auto;padding:12px 0;flex-direction:column;align-items:center;gap:4px">
+        <span style="font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;padding-bottom:4px">Open</span>
+        <sc-for list="{{ railItems }}" as="r" hint-placeholder-count="3">
+          <button onClick="{{ r.onClick }}" title="{{ r.title }}" aria-label="{{ r.title }}" style="all:unset;cursor:pointer;width:44px;padding:8px 0 7px;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:3px" style-hover="background:#f1f5f9">
+            <span style="width:30px;height:26px;border-radius:5px;display:grid;place-items:center;background:{{ r.tint }};color:{{ r.ink }};font-size:14px;font-weight:700">{{ r.count }}</span>
+            <span style="font-size:10px;font-weight:600;color:#475569">{{ r.short }}</span>
+          </button>
+        </sc-for>
+        <div style="width:28px;height:1px;background:#e2e8f0;margin:8px 0"></div>
+        <div title="{{ crewTitle }}" style="width:44px;display:flex;flex-direction:column;align-items:center;gap:3px">
+          <span style="width:30px;height:26px;border-radius:5px;display:grid;place-items:center;background:#dbeafe;color:#1d4ed8;font-size:14px;font-weight:700">{{ withCrews }}</span>
+          <span style="font-size:10px;font-weight:600;color:#475569">Crews</span>
+        </div>
+      </div>
+      <div style="display:{{ expandedFlex }};flex:1;overflow:auto;padding:8px 10px 16px;flex-direction:column;gap:14px;min-width:299px;box-sizing:border-box">
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 6px 4px">
+              <span style="width:8px;height:8px;border-radius:50%;background:{{ g.color }}"></span>
+              <span style="font-size:12px;font-weight:600;color:#334155">{{ g.label }}</span>
+              <span style="font-size:12px;color:#94a3b8">{{ g.range }}</span>
+              <span style="margin-left:auto;font-size:12px;color:#64748b">{{ g.count }}</span>
+            </div>
+            <sc-for list="{{ g.items }}" as="s" hint-placeholder-count="3">
+              <button onClick="{{ s.onClick }}" onMouseEnter="{{ s.onEnter }}" onMouseLeave="{{ s.onLeave }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;background:{{ s.bg }};box-shadow:{{ s.shadow }};opacity:{{ s.opacity }}">
+                <div style="height:34px;border-radius:4px;background:{{ s.tint }};color:{{ s.ink }};display:grid;place-items:center;font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600">{{ s.score }}</div>
+                <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+                  <div style="display:flex;gap:8px;align-items:baseline"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600">{{ s.id }}</span><span style="font-size:12px;color:#64748b">{{ s.dma }}</span></div>
+                  <div style="display:flex;gap:4px">
+                    <sc-for list="{{ s.src }}" as="t" hint-placeholder-count="2">
+                      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#475569;background:#f1f5f9;padding:1px 5px;border-radius:3px">{{ t }}</span>
+                    </sc-for>
+                  </div>
+                </div>
+                <span style="display:{{ s.statusDisplay }};font-size:11px;font-weight:600;padding:3px 7px;border-radius:4px;background:{{ s.statusBg }};color:{{ s.statusInk }}">{{ s.statusLabel }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+
+    <main style="position:relative;min-width:0;min-height:0;display:flex;flex-direction:column">
+      <div style="display:flex;align-items:center;gap:16px;padding:12px 20px">
+        <div style="display:flex;gap:2px;padding:3px;background:#e6ebf2;border-radius:8px">
+          <button onClick="{{ toRadar }}" style="border:0;cursor:pointer;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap;background:{{ radarTabBg }};color:{{ radarTabInk }};box-shadow:{{ radarTabShadow }}">Radar</button>
+          <button onClick="{{ toTwin }}" style="border:0;cursor:pointer;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap;background:{{ twinTabBg }};color:{{ twinTabInk }};box-shadow:{{ twinTabShadow }}">3D twin</button>
+        </div>
+        <div style="display:{{ radarBarDisplay }};align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none">
+          <sc-for list="{{ srcChips }}" as="c" hint-placeholder-count="4">
+            <button onClick="{{ c.onClick }}" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;flex:none;background:{{ c.bg }};color:{{ c.ink }};border:1px solid {{ c.border }}">{{ c.label }}</button>
+          </sc-for>
+        </div>
+        <div style="display:{{ twinBarDisplay }};gap:2px;padding:3px;background:#e6ebf2;border-radius:8px">
+          <sc-for list="{{ twinModes }}" as="m" hint-placeholder-count="3">
+            <button onClick="{{ m.onClick }}" style="border:0;cursor:pointer;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap;background:{{ m.bg }};color:{{ m.ink }};box-shadow:{{ m.shadow }}">{{ m.label }}</button>
+          </sc-for>
+        </div>
+        <span style="margin-left:auto;font-size:12px;color:#64748b;white-space:nowrap;flex:none">Scan 09:14</span>
+      </div>
+
+      <div style="position:relative;flex:1;min-height:0;display:{{ radarDisplay }};padding:0 20px 16px">
+        <div style="position:absolute;inset:0 20px 100px 20px;border-radius:8px;overflow:hidden;border:1px solid #dbe2ea;background:#e9edf2">
+          <div ref="{{ radarRef }}" style="position:absolute;inset:0"></div>
+          <div style="position:absolute;inset:0;pointer-events:none">{{ radarEl }}</div>
+        </div>
+        <div style="position:absolute;left:20px;right:20px;bottom:16px;height:44px;display:flex;align-items:center;gap:14px;padding:0 12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;box-sizing:border-box">
+          <button onClick="{{ togglePlay }}" title="{{ playTitle }}" aria-label="{{ playTitle }}" style="flex:none;width:28px;height:28px;border-radius:50%;border:0;background:#2563eb;color:#ffffff;cursor:pointer;display:grid;place-items:center" style-hover="background:#1d4ed8">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="{{ playIcon }}"></path></svg>
+          </button>
+          <span style="flex:none;font-size:12px;font-weight:600;color:#0f172a;width:118px">{{ timeLabel }}</span>
+          <input type="range" min="0" max="168" step="1" value="{{ tSlider }}" onChange="{{ onScrub }}" aria-label="Timeline" style="flex:1;min-width:0;accent-color:#2563eb">
+          <span style="flex:none;font-size:12px;color:#64748b">{{ timeCount }}</span>
+          <button onClick="{{ toNow }}" style="flex:none;cursor:pointer;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a" style-hover="background:#f1f5f9">Now</button>
+        </div>
+        <div style="position:absolute;left:20px;right:20px;bottom:68px;display:flex;align-items:center;gap:14px;font-size:12px;color:#475569;white-space:nowrap;overflow:hidden">
+          <span>Rings: distance</span>
+          <span style="width:1px;height:14px;background:#cbd5e1;flex:none"></span>
+          <span>Size: sources</span>
+          <span style="margin-left:auto;display:flex;align-items:center;gap:12px">
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:50%;background:#dc2626"></span>Act now</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:50%;background:#d97706"></span>Investigate</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:50%;background:#64748b"></span>Monitor</span>
+          </span>
+        </div>
+      </div>
+
+      <div style="position:relative;flex:1;min-height:0;margin:0 20px 20px;border-radius:8px;overflow:hidden;border:1px solid #dbe2ea;background:#e9edf2;display:{{ twinDisplay }}">
+        <div ref="{{ fullRef }}" style="position:absolute;inset:0"></div>
+        <div style="position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;box-shadow:0 2px 8px rgba(15,23,42,.08);min-width:170px">
+          <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569;padding-bottom:6px">Layers</span>
+          <sc-for list="{{ layerList }}" as="l" hint-placeholder-count="6">
+            <button onClick="{{ l.onClick }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:#1e293b">
+              <span style="width:14px;height:14px;border-radius:3px;display:grid;place-items:center;background:{{ l.boxBg }};border:1px solid {{ l.boxBorder }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+              {{ l.label }}
+            </button>
+          </sc-for>
+        </div>
+        <div style="position:absolute;right:12px;top:12px;display:flex;flex-direction:column;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;box-shadow:0 2px 8px rgba(15,23,42,.08);overflow:hidden">
+          <button onClick="{{ zoomIn }}" style="border:0;background:#ffffff;cursor:pointer;width:34px;height:34px;font-size:18px;color:#334155" style-hover="background:#f1f5f9">+</button>
+          <button onClick="{{ zoomOut }}" style="border:0;border-top:1px solid #e2e8f0;background:#ffffff;cursor:pointer;width:34px;height:34px;font-size:18px;color:#334155" style-hover="background:#f1f5f9">−</button>
+          <button onClick="{{ north }}" style="border:0;border-top:1px solid #e2e8f0;background:#ffffff;cursor:pointer;width:34px;height:34px;font-size:11px;font-weight:700;color:#334155" style-hover="background:#f1f5f9">N</button>
+        </div>
+      </div>
+    </main>
+
+    <aside style="display:flex;flex-direction:column;min-height:0;background:#ffffff;border-left:1px solid #e2e8f0">
+      <div style="position:relative;height:230px;flex:none;background:#e9edf2;border-bottom:1px solid #e2e8f0">
+        <div ref="{{ miniRef }}" style="position:absolute;inset:0"></div>
+        <div style="position:absolute;left:12px;top:12px;padding:4px 8px;border-radius:4px;background:rgba(255,255,255,.92);font-size:11px;font-weight:600;color:#334155">3D location</div>
+        <button onClick="{{ openCutaway }}" style="position:absolute;right:12px;bottom:12px;display:{{ selFlex }};align-items:center;gap:6px;cursor:pointer;padding:6px 10px;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;font-size:12px;font-weight:600;color:#1e293b;box-shadow:0 1px 3px rgba(15,23,42,.1)" style-hover="background:#f8fafc">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"></path><path d="M3 13l9 5 9-5"></path></svg>
+          Open cutaway
+        </button>
+      </div>
+
+      <sc-if value="{{ noSel }}" hint-placeholder-val="{{ true }}">
+        <div style="padding:20px;font-size:14px;color:#64748b">Select a blip on the radar or a lead in the worklist.</div>
+      </sc-if>
+      <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:20px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600">{{ sel.id }}</span>
+              <span style="font-size:13px;color:#64748b">{{ sel.street }} · DMA {{ sel.dma }} · {{ sel.pipe }}</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;padding:6px 12px;border-radius:6px;background:{{ selTint }};color:{{ selInk }}">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;line-height:1">{{ sel.score }}</span>
+              <span style="font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">{{ selBand }}</span>
+            </div>
+          </div>
+          <p style="margin:0;font-size:14px;line-height:1.55;color:#334155;text-wrap:pretty">{{ sel.reason }}</p>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Evidence</span>
+            <sc-for list="{{ evList }}" as="e" hint-placeholder-count="3">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div style="display:flex;gap:8px;align-items:baseline;font-size:13px">
+                  <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#1d4ed8;background:#eff4ff;padding:2px 6px;border-radius:3px">{{ e.src }}</span>
+                  <span style="flex:1;color:#334155;line-height:1.4">{{ e.text }}</span>
+                  <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#64748b">+{{ e.pts }}</span>
+                </div>
+                <div style="height:4px;border-radius:2px;background:#eef2f6"><div style="height:4px;border-radius:2px;background:#3b82f6;width:{{ e.w }}"></div></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid #e2e8f0;border-radius:6px">
+            <div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:#64748b">Pressure model fit</span><span style="font-size:14px;font-weight:600">{{ sel.fit }}</span></div>
+            <div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-left:1px solid #e2e8f0"><span style="font-size:11px;color:#64748b">Burst risk</span><span style="font-size:14px;font-weight:600">{{ sel.burst }}</span></div>
+            <div style="grid-column:1 / -1;padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-top:1px solid #e2e8f0"><span style="font-size:11px;color:#64748b">Nearest logger</span><span style="font-size:14px;font-weight:600">{{ sel.logger }}</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Isolation plan</span>
+              <button onClick="{{ toggleIso }}" style="cursor:pointer;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;background:{{ isoBtnBg }};color:{{ isoBtnInk }};border:1px solid {{ isoBtnBorder }}">{{ isoBtnLabel }}</button>
+            </div>
+            <div style="border:1px solid #e2e8f0;border-radius:6px;display:flex;flex-direction:column;overflow:hidden">
+              <div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px">
+                <span style="font-size:11px;color:#64748b">Sluice valves to shut</span>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <sc-for list="{{ isoValves }}" as="v" hint-placeholder-count="3">
+                    <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#0f172a;background:#f1f5f9;padding:3px 7px;border-radius:4px">{{ v.id }} <span style="color:#64748b;font-weight:500">{{ v.d }} m</span></span>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e2e8f0">
+                <div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:#64748b">Properties off supply</span><span style="font-size:14px;font-weight:600">{{ isoProps }}</span></div>
+                <div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-left:1px solid #e2e8f0"><span style="font-size:11px;color:#64748b">Smart meters in zone</span><span style="font-size:14px;font-weight:600">{{ isoSmart }}</span></div>
+              </div>
+              <sc-for list="{{ isoCritical }}" as="c" hint-placeholder-count="0">
+                <div style="border-top:1px solid #fecaca;background:#fef2f2;padding:10px 12px;display:flex;gap:10px;align-items:flex-start">
+                  <span style="flex:none;width:20px;height:20px;border-radius:4px;background:#b91c1c;color:#ffffff;display:grid;place-items:center;font-size:11px;font-weight:700">{{ c.t }}</span>
+                  <div style="display:flex;flex-direction:column;gap:2px">
+                    <span style="font-size:13px;font-weight:600;color:#7f1d1d">{{ c.label }} · {{ c.id }}</span>
+                    <span style="font-size:12px;color:#991b1b;line-height:1.4">{{ c.action }}</span>
+                  </div>
+                </div>
+              </sc-for>
+              <sc-if value="{{ isoNoCritical }}" hint-placeholder-val="{{ false }}">
+                <div style="border-top:1px solid #e2e8f0;padding:10px 12px;font-size:12px;color:#475569">No critical customers in the shutdown zone.</div>
+              </sc-if>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Customer impact</span>
+              <button onClick="{{ toggleNotice }}" style="cursor:pointer;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a" style-hover="background:#f1f5f9">{{ noticeBtnLabel }}</button>
+            </div>
+            <sc-for list="{{ phoneList }}" as="p" hint-placeholder-count="0">
+              <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+                <span style="flex:none;width:20px;height:20px;border-radius:4px;background:#fef2f2;color:#b91c1c;display:grid;place-items:center;font-size:11px;font-weight:700">{{ p.t }}</span>
+                <span style="flex:1;color:#334155">{{ p.label }}</span>
+                <a href="{{ p.href }}" style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600">{{ p.phone }}</a>
+              </div>
+            </sc-for>
+            <sc-if value="{{ showNotice }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc">
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b"><span>SMS to {{ isoProps }} properties</span><span>{{ noticeLen }} chars</span></div>
+                <p style="margin:0;font-size:13px;line-height:1.5;color:#1e293b;white-space:pre-wrap">{{ noticeText }}</p>
+                <div style="display:flex;gap:8px">
+                  <button onClick="{{ copyNotice }}" style="cursor:pointer;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a" style-hover="background:#f1f5f9">{{ copyLabel }}</button>
+                  <button onClick="{{ queueNotice }}" style="cursor:pointer;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;background:{{ queueBg }};border:0;color:#ffffff">{{ queueLabel }}</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#475569">Pipe history</span>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #e2e8f0;border-radius:6px">
+              <div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:#64748b">Age</span><span style="font-size:14px;font-weight:600">{{ ph.age }} yrs</span></div>
+              <div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-left:1px solid #e2e8f0"><span style="font-size:11px;color:#64748b">Length</span><span style="font-size:14px;font-weight:600">{{ ph.length }} m</span></div>
+              <div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-left:1px solid #e2e8f0"><span style="font-size:11px;color:#64748b">Bursts</span><span style="font-size:14px;font-weight:600">{{ phCount }}</span></div>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:3px;height:36px" title="Modelled burst risk, last 10 years">
+              <sc-for list="{{ phTrend }}" as="t" hint-placeholder-count="10">
+                <div style="flex:1;border-radius:2px 2px 0 0;background:{{ t.c }};height:{{ t.h }}"></div>
+              </sc-for>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:-4px"><span>2016</span><span>Burst risk trend</span><span>2025</span></div>
+            <sc-for list="{{ phBursts }}" as="e" hint-placeholder-count="2">
+              <div style="display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;font-size:13px;padding-top:8px;border-top:1px solid #eef2f6">
+                <span style="color:#64748b">{{ e.date }}</span>
+                <div style="display:flex;flex-direction:column;gap:2px"><span style="color:#0f172a;font-weight:500">{{ e.type }}</span><span style="color:#64748b;font-size:12px">{{ e.fix }}</span></div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ phNone }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:12px;color:#475569">No recorded bursts on this pipe.</span>
+            </sc-if>
+          </div>
+        </div>
+        <div style="padding:14px 20px;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:1fr auto auto auto;gap:8px">
+          <button onClick="{{ sendCrew }}" style="border:0;cursor:pointer;padding:10px 14px;border-radius:6px;background:#2563eb;color:#ffffff;font-size:14px;font-weight:600;text-align:left" style-hover="background:#1d4ed8">Send crew</button>
+          <button onClick="{{ watch }}" style="cursor:pointer;padding:10px 14px;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-size:14px;font-weight:600" style-hover="background:#f1f5f9">Watch</button>
+          <button onClick="{{ dismiss }}" style="cursor:pointer;padding:10px 14px;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-size:14px;font-weight:600" style-hover="background:#f1f5f9">Dismiss</button>
+          <a href="{{ jobPackHref }}" target="_blank" title="Crew job pack (printable)" aria-label="Crew job pack" style="display:grid;place-items:center;width:40px;border-radius:6px;border:1px solid #cbd5e1;color:#0f172a" style-hover="background:#f1f5f9"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"></path><rect x="3" y="9" width="18" height="8" rx="1"></rect><path d="M6 14h12v8H6z"></path></svg></a>
+        </div>
+      </sc-if>
+    </aside>
+  </div>
+
+  <aside style="position:fixed;top:56px;right:0;bottom:0;width:420px;display:flex;flex-direction:column;background:#ffffff;border-left:1px solid #e2e8f0;box-shadow:-12px 0 32px rgba(15,23,42,.10);transform:{{ aiTransform }};transition:transform .25s ease;z-index:20">
+    <div style="height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px 0 20px;border-bottom:1px solid #e2e8f0">
+      <div style="width:26px;height:26px;border-radius:6px;background:#eff4ff;color:#2563eb;display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path></svg></div>
+      <div style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:14px;font-weight:600">Leak assistant</span><span style="font-size:11px;color:#64748b">Reads leads, isolation plans, pipe history and crews</span></div>
+      <button onClick="{{ toggleAi }}" aria-label="Close assistant" style="margin-left:auto;width:32px;height:32px;border-radius:6px;border:0;background:transparent;cursor:pointer;color:#475569;font-size:20px" style-hover="background:#f1f5f9">×</button>
+    </div>
+    <div ref="{{ aiScrollRef }}" style="flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px">
+      <sc-if value="{{ aiEmpty }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:13px;color:#475569;line-height:1.5">Ask about any lead, pipe or crew. The assistant can also select a lead on the map for you.</span>
+          <sc-for list="{{ aiSuggest }}" as="q" hint-placeholder-count="4">
+            <button onClick="{{ q.onClick }}" style="all:unset;cursor:pointer;padding:9px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;color:#1e293b" style-hover="background:#f8fafc;border-color:#bfd3fe">{{ q.text }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-for list="{{ aiMsgs }}" as="m" hint-placeholder-count="0">
+        <div style="display:flex;justify-content:{{ m.justify }}">
+          <div style="max-width:88%;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.55;white-space:pre-wrap;background:{{ m.bg }};color:{{ m.ink }};border:1px solid {{ m.border }}">{{ m.text }}</div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ aiBusy }}" hint-placeholder-val="{{ false }}">
+        <span style="font-size:12px;color:#64748b">{{ aiBusyText }}</span>
+      </sc-if>
+    </div>
+    <form onSubmit="{{ aiSubmit }}" style="flex:none;display:flex;gap:8px;padding:12px 16px;border-top:1px solid #e2e8f0">
+      <input value="{{ aiInput }}" onChange="{{ aiType }}" placeholder="Ask about LR-2417, valves, crews…" style="flex:1;min-width:0;padding:9px 12px;border-radius:6px;border:1px solid #cbd5e1;font:inherit;font-size:13px;outline-color:#2563eb">
+      <button type="submit" style="cursor:pointer;padding:9px 14px;border-radius:6px;border:0;background:#2563eb;color:#ffffff;font-size:13px;font-weight:600" style-hover="background:#1d4ed8">Send</button>
+    </form>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;defaultView&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;radar&quot;,&quot;twin&quot;],&quot;default&quot;:&quot;radar&quot;,&quot;tsType&quot;:&quot;'radar'|'twin'&quot;},&quot;sweep&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;sweepSeconds&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;min&quot;:4,&quot;max&quot;:20,&quot;step&quot;:1,&quot;unit&quot;:&quot;s&quot;,&quot;default&quot;:8,&quot;tsType&quot;:&quot;number&quot;}}">
+const BANDS=[
+  {key:'act',label:'Act now',range:'75+',min:75,color:'#dc2626',tint:'#fef2f2',ink:'#b91c1c'},
+  {key:'inv',label:'Investigate',range:'55–74',min:55,color:'#d97706',tint:'#fffbeb',ink:'#b45309'},
+  {key:'mon',label:'Monitor',range:'below 55',min:0,color:'#64748b',tint:'#f1f5f9',ink:'#475569'}];
+const band=s=>BANDS.find(b=>s>=b.min);
+const SRC=[['ACO','Acoustic'],['DMA','Flow'],['SAT','Satellite'],['CUST','Customer'],['MTR','Smart meter']];
+const CC_ACTION={H:'Notify site manager before shutdown. Arrange alternative supply.',D:'Priority Services Register. Deliver bottled water before shut-off.',C:'Priority Services Register. Give 24 h notice and bottled water.',S:'Notify head teacher. Schedule outside school hours.'};
+const STATUS={crew:['With crew','#dbeafe','#1d4ed8'],watch:['Watching','#f1f5f9','#475569'],dismiss:['Dismissed','#f1f5f9','#94a3b8']};
+const LAYERS=[['buildings','Buildings'],['pipes','Pipes'],['loggers','Loggers'],['dma','DMA boundaries'],['sat','Satellite flags'],['sim','Pressure simulation'],['assets','Network assets'],['valves','Sluice, air & washout valves'],['services','Services & meters'],['pma','PMA boundary'],['critical','Critical customers']];
+const NET_KEY=[['line','Trunk main','#1d4ed8',3],['line','Distribution main','#3b82f6',1.5],['dash','DMA boundary','#1e3a8a',2],['ps','Pumping station'],['sr','Service reservoir'],['prv','PRV'],['meter','District meter'],['valve','Boundary valve'],['hyd','Hydrant'],['sv','Sluice valve'],['air','Air valve'],['wo','Washout'],['pma','PMA boundary','#15803d',2.5],['tap','Smart meter'],['nf','Night-use meter'],['cc','Critical customer'],['log','Logger']];
+const C=400,R=320;
+const rad=s=>Math.max(16,(100-s)/70*R);
+const pt=(deg,r)=>[C+r*Math.sin(deg*Math.PI/180),C-r*Math.cos(deg*Math.PI/180)];
+
+class Component extends DCLogic {
+  state={ready:false,sel:null,hover:null,status:{},view:this.props.defaultView??'radar',twinMode:'3d',src:{ACO:true,DMA:true,SAT:true,CUST:true,MTR:true},iso:false,
+    tH:0,playing:false,ai:false,aiMsgs:[],aiInput:'',aiBusy:false,notice:false,copied:false,queued:{},
+    layers:{pipes:true,loggers:true,dma:true,sat:true,sim:false,buildings:true,assets:true,valves:true,services:true,pma:true,critical:true}};
+  netKey(){const h=React.createElement;return NET_KEY.map(([t,lab,col,w],i)=>{let g;
+    if(t==='line'||t==='pma')g=h('svg',{width:18,height:10},h('line',{x1:1,y1:5,x2:17,y2:5,stroke:col,strokeWidth:w,strokeLinecap:'round'}));
+    else if(t==='dash')g=h('svg',{width:18,height:10},h('line',{x1:1,y1:5,x2:17,y2:5,stroke:col,strokeWidth:w,strokeDasharray:'4 3'}));
+    else if(t==='ps')g=h('span',{style:{width:12,height:12,borderRadius:3,background:'#1e3a8a',color:'#fff',fontSize:8,fontWeight:700,display:'grid',placeItems:'center'}},'P');
+    else if(t==='sr')g=h('span',{style:{width:12,height:12,borderRadius:'50%',background:'#0369a1',color:'#fff',fontSize:8,fontWeight:700,display:'grid',placeItems:'center'}},'R');
+    else if(t==='prv')g=h('span',{style:{width:9,height:9,background:'#0f172a',transform:'rotate(45deg)',margin:'0 2px'}});
+    else if(t==='meter')g=h('span',{style:{width:10,height:10,borderRadius:'50%',border:'2px solid #1e3a8a',background:'#fff'}});
+    else if(t==='valve')g=h('svg',{width:14,height:10},h('path',{d:'M1 1L7 5L1 9ZM13 1L7 5L13 9Z',fill:'#1e3a8a'}));
+    else if(t==='hyd')g=h('span',{style:{width:8,height:8,borderRadius:'50%',border:'2px solid #0891b2',background:'#fff'}});
+    else if(t==='sv')g=h('span',{style:{width:10,height:10,borderRadius:'50%',border:'2px solid #1e3a8a',background:'linear-gradient(90deg,#fff 38%,#1e3a8a 38%,#1e3a8a 62%,#fff 62%)'}});
+    else if(t==='air'||t==='wo')g=h('span',{style:{width:12,height:12,borderRadius:'50%',background:t==='air'?'#0284c7':'#0f766e',color:'#fff',fontSize:8,fontWeight:700,display:'grid',placeItems:'center'}},t==='air'?'A':'W');
+    else if(t==='tap'||t==='nf')g=h('span',{style:{width:7,height:7,borderRadius:'50%',background:t==='tap'?'#0d9488':'#dc2626'}});
+    else if(t==='cc')g=h('span',{style:{width:12,height:12,borderRadius:3,background:'#b91c1c',color:'#fff',fontSize:8,fontWeight:700,display:'grid',placeItems:'center'}},'+');
+    else g=h('span',{style:{width:8,height:8,borderRadius:'50%',background:'#0f172a'}});
+    return h('span',{key:i,style:{display:'flex',alignItems:'center',gap:6,whiteSpace:'nowrap'}},g,lab);});}
+  miniRef=React.createRef(); fullRef=React.createRef(); radarRef=React.createRef(); aiScrollRef=React.createRef();
+  play(){ if(this.state.playing){clearInterval(this.pl);this.setState({playing:false});return;}
+    this.setState({playing:true,tH:this.state.tH<=0?168:this.state.tH});
+    this.pl=setInterval(()=>{const t=this.state.tH-2;if(t<=0){clearInterval(this.pl);this.setState({tH:0,playing:false});}else this.setState({tH:t});},70); }
+  leadCtx(l){ const O=window.LROps,ph=O?O.pipeHistory(l):null;
+    return {id:l.id,score:l.score,dma:l.dma,street:l.street,pipe:l.pipe,sources:l.src,reason:l.reason,evidence:l.ev.map(e=>e[0]+': '+e[1]+' (+'+e[2]+')'),pressureFit:l.fit,burstRisk:l.burst,nearestLogger:l.logger,
+      status:this.state.status[l.id]||'open',firstSeenHoursAgo:O?O.firstSeenH[l.id]:null,
+      isolation:l.iso?{valvesToShut:l.iso.valves.map(v=>v.id+' ('+v.d+' m)'),propertiesOff:l.iso.props,smartMeters:l.iso.smart,criticalCustomers:l.iso.critical.map(c=>c.label)}:null,
+      pipeHistory:ph?{ageYears:ph.age,material:ph.mat,lengthM:ph.length,bursts:ph.bursts.map(b=>b.date+' '+b.type+' – '+b.fix)}:null}; }
+  async askAi(text){ text=(text||'').trim(); if(!text||this.state.aiBusy)return;
+    const msgs=[...this.state.aiMsgs,{role:'user',content:text}]; this.setState({aiMsgs:msgs,aiInput:'',aiBusy:true,aiTool:''});
+    const D=window.LRData,O=window.LROps,find=id=>D.leads.find(l=>l.id.toUpperCase()===String(id).toUpperCase());
+    const tools=[
+      {name:'list_leads',description:'List all current leak leads with id, score, DMA, street, sources and status.',input_schema:{type:'object',properties:{}},
+        run:async()=>{this.setState({aiTool:'Reading worklist…'});return JSON.stringify(D.leads.map(l=>({id:l.id,score:l.score,dma:l.dma,street:l.street,sources:l.src,status:this.state.status[l.id]||'open',pipe:l.pipe})));}},
+      {name:'get_lead',description:'Full detail for one lead: evidence, isolation plan, critical customers, pipe history.',input_schema:{type:'object',properties:{id:{type:'string'}},required:['id']},
+        run:async({id})=>{this.setState({aiTool:'Reading '+id+'…'});const l=find(id);return l?JSON.stringify(this.leadCtx(l)):'Not found';}},
+      {name:'select_lead',description:'Select a lead in the UI so the user sees it on the map and in the detail panel.',input_schema:{type:'object',properties:{id:{type:'string'}},required:['id']},
+        run:async({id})=>{const l=find(id);if(!l)return 'Not found';this.select(l.id);return 'Selected '+l.id;}},
+      {name:'list_crews',description:'Field crews with status, location, current job and skills.',input_schema:{type:'object',properties:{}},
+        run:async()=>{this.setState({aiTool:'Checking crews…'});return JSON.stringify(O?O.crews:[]);}},
+      {name:'weekly_stats',description:'Weekly detection and confirmation stats, by source and by DMA.',input_schema:{type:'object',properties:{}},
+        run:async()=>JSON.stringify(O?{weeks:O.weeks,bySource:O.bySource,byDma:O.byDma}:{})}];
+    const sel=this.state.sel?'The user currently has '+this.state.sel+' selected.':'';
+    try{
+      const out=await window.llm.complete({max_tokens:700,tools,
+        system:'You are the assistant inside Leak Radar, a leakage operations tool for a UK water company (Kennington, London; network data is simulated). Users are leakage specialists. Use tools to look up facts; never invent IDs or numbers. Answer in plain British English, short: 2–6 sentences or a short list. Use lead IDs like LR-2417. When recommending a lead, call select_lead. '+sel,
+        messages:msgs.map(m=>({role:m.role,content:m.content}))});
+      this.setState({aiMsgs:[...msgs,{role:'assistant',content:out||'No answer.'}],aiBusy:false});
+    }catch(e){this.setState({aiMsgs:[...msgs,{role:'assistant',content:'The assistant is unavailable right now. Try again in a minute.'}],aiBusy:false});}
+    setTimeout(()=>{const el=this.aiScrollRef.current;if(el)el.scrollTop=el.scrollHeight;},30);
+  }
+  componentDidMount(){
+    window.__lrAssistant=true;
+    this.onAiEv=()=>this.setState({ai:true}); this.onViewEv=e=>this.setView(e.detail);
+    window.addEventListener('lr-assistant',this.onAiEv); window.addEventListener('lr-view',this.onViewEv);
+    const q=new URLSearchParams(location.search);
+    if(q.get('ai')==='1')this.setState({ai:true});
+    if(q.get('view')==='twin')this.state.view='twin';
+    const tick=()=>{ if(window.LRData&&window.LRMap&&window.maplibregl){LRData.ready.then(()=>this.setState({ready:true},()=>{this.initMini();this.initRadar();this.select('LR-2417');if(this.state.view==='twin')this.initFull();}));} else this.t=setTimeout(tick,100); };
+    tick();
+  }
+  componentWillUnmount(){window.__lrAssistant=false;window.removeEventListener('lr-assistant',this.onAiEv);window.removeEventListener('lr-view',this.onViewEv);clearTimeout(this.t);clearInterval(this.pl);this.rmap&&this.rmap.destroy();this.mini&&this.mini.destroy();this.full&&this.full.destroy();}
+  initMini(){ if(this.mini||!this.miniRef.current)return;
+    this.mini=LRMap.create(this.miniRef.current,{onSelect:id=>this.select(id),iso:this.state.iso});
+    this.mini.map.scrollZoom.disable(); }
+  initFull(){ if(this.full||!this.fullRef.current)return;
+    this.full=LRMap.create(this.fullRef.current,{onSelect:id=>this.select(id),onReady:()=>{Object.entries(this.state.layers).forEach(([k,v])=>this.full.setLayer(k,v));this.full.setIsolation(this.state.iso);this.full.setView(this.state.twinMode);}});
+    if(this.state.sel)this.full.select(this.state.sel); }
+  select(id){ this.setState({sel:id,notice:false,copied:false}); this.mini&&this.mini.select(id); this.full&&this.full.select(id); }
+  setView(v){ this.setState({view:v},()=>{ if(v==='twin'){this.initFull();setTimeout(()=>this.full&&this.full.resize(),30);} else {this.initRadar();setTimeout(()=>this.rmap&&this.rmap.resize(),30);} }); }
+  setTwinMode(m){ this.setState({twinMode:m}); this.full&&this.full.setView(m); }
+  decide(kind){ const id=this.state.sel; if(!id)return;
+    const status={...this.state.status,[id]:kind};
+    const next=LRData.leads.filter(l=>!status[l.id]).sort((a,b)=>b.score-a.score)[0];
+    this.setState({status}); if(next)this.select(next.id); }
+
+  initRadar(){ if(this.rmap||!this.radarRef.current)return;
+    const D=LRData;
+    this.rmap=LRMap.create(this.radarRef.current,{onReady:()=>{
+      const m=this.rmap.map; this.rmap.setView('map'); m.stop();
+      ['leads','lead-sel','lead-cols'].forEach(id=>m.getLayer(id)&&m.setLayoutProperty(id,'visibility','none'));
+      m.setPaintProperty('dma-fill','fill-opacity',.75);
+      m.setPaintProperty('dma-fill','fill-color',['match',['get','id'],'DMA-04','#dbeafe','DMA-07','#e0f2fe','DMA-11','#ede9fe','#e2f3ea']);
+      m.setPaintProperty('dma-line','line-width',2.4); m.setPaintProperty('dma-line','line-opacity',.8);
+      m.setPaintProperty('buildings','fill-extrusion-opacity',.55);
+      m.dragRotate.disable(); m.touchZoomRotate.disableRotation();
+      m.fitBounds([D.ll(-990,-760),D.ll(990,760)],{padding:16,duration:0,pitch:0,bearing:0});
+      const bump=()=>this.setState(s=>({rv:(s.rv||0)+1}));
+      m.on('move',bump); m.on('resize',bump); this.setState({rready:true});
+    }}); }
+  radar(leads){
+    const h=React.createElement, T=this.props.sweepSeconds??8, anim=this.props.sweep??true;
+    const m=this.rmap&&this.rmap.map, el=this.radarRef.current;
+    if(!m||!this.state.rready||!el) return null;
+    const {sel,hover,status,src}=this.state, D=LRData, kids=[];
+    const W=el.clientWidth, H=el.clientHeight, c=m.project(D.center), p2=m.project(D.ll(100,0)), ppm=(p2.x-c.x)/100;
+    const Rm=Math.max(...[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>Math.hypot(x-c.x,y-c.y)));
+    const halo={paintOrder:'stroke',stroke:'#ffffff',strokeWidth:4,strokeLinejoin:'round'};
+    kids.push(h('line',{key:'hx',x1:0,y1:c.y,x2:W,y2:c.y,stroke:'#1e3a8a',strokeOpacity:.18}),h('line',{key:'vy',x1:c.x,y1:0,x2:c.x,y2:H,stroke:'#1e3a8a',strokeOpacity:.18}));
+    [250,500,750,1000,1250].forEach(d=>{const r=d*ppm;
+      kids.push(h('circle',{key:'rg'+d,cx:c.x,cy:c.y,r,fill:'none',stroke:'#1e3a8a',strokeOpacity:d%500===0?.32:.18,strokeWidth:1,strokeDasharray:d%500===0?null:'3 4'}));
+      (c.y+r<H-48)&&kids.push(h('text',{key:'rt'+d,x:c.x+5,y:c.y+r-5,fontSize:11,fontFamily:'IBM Plex Mono',fill:'#334155',style:halo},d>=1000?(d/1000)+' km':d+' m'));});
+    D.dmaList.forEach(d=>{const n=d.name,cnt=leads.filter(l=>l.dma===n&&!status[l.id]).length,q=m.project(D.ll(d.cx,d.cy));
+      const x=Math.min(Math.max(q.x,70),W-70), y=Math.min(Math.max(q.y,24),H-30);
+      kids.push(h('g',{key:'dm'+n,style:{pointerEvents:'none'}},h('text',{x,y,textAnchor:'middle',fontSize:11,fontWeight:700,letterSpacing:'.08em',fill:'#1e3a8a',style:halo},'DMA '+n.toUpperCase()),h('text',{x,y:y+14,textAnchor:'middle',fontSize:11,fill:'#475569',style:halo},cnt+' open')));});
+    if(anim){const sl=[];for(let i=0;i<16;i++){const a1=-(i+1)*3.5,a2=-i*3.5,f=a=>[Rm*Math.sin(a*Math.PI/180),-Rm*Math.cos(a*Math.PI/180)],[x1,y1]=f(a1),[x2,y2]=f(a2);
+        sl.push(h('path',{key:i,d:`M0,0L${x1},${y1}A${Rm},${Rm} 0 0 1 ${x2},${y2}Z`,fill:'#2563eb',fillOpacity:.16*(1-i/16)}));}
+      kids.push(h('g',{key:'sw',transform:`translate(${c.x},${c.y})`},h('g',{style:{transformOrigin:'0px 0px',animation:`lrsweep ${T}s linear infinite`}},...sl,h('line',{x1:0,y1:0,x2:0,y2:-Rm,stroke:'#2563eb',strokeWidth:1.5,strokeOpacity:.85}))));}
+    kids.push(h('circle',{key:'ctr',cx:c.x,cy:c.y,r:5,fill:'#2563eb',stroke:'#ffffff',strokeWidth:2}));
+    const placed=[];const order=[...leads].sort((a,b)=>(b.id===sel)-(a.id===sel)||b.score-a.score);
+    const lab={};order.forEach(l=>{const q=m.project(l.c),sz=5+l.src.length*2,isSel=sel===l.id,txt=isSel?l.id+' · '+l.score:l.id.slice(3),w=txt.length*7.6+4;
+      const cands=[[q.x+sz+7,q.y+4,'start'],[q.x-sz-7,q.y+4,'end'],[q.x-w/2,q.y-sz-8,'start'],[q.x-w/2,q.y+sz+16,'start']];
+      let pick=null;for(const [lx,ly,an] of cands){const x0=an==='end'?lx-w:lx,box=[x0,ly-12,x0+w,ly+3];
+        if(!placed.some(b=>!(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3]))){pick=[lx,ly,an,box];break;}}
+      placed.push([q.x-sz,q.y-sz,q.x+sz,q.y+sz]);
+      if(pick||isSel){const p=pick||[cands[0][0],cands[0][1],'start',null];if(p[3])placed.push(p[3]);lab[l.id]={x:p[0],y:p[1],a:p[2],t:txt};}});
+    leads.forEach(l=>{
+      const q=m.project(l.c), x=q.x, y=q.y, brg=((Math.atan2(x-c.x,-(y-c.y))*180/Math.PI)+360)%360, b=band(l.score);
+      const sz=5+l.src.length*2, on=l.src.some(s=>src[s]), done=!!status[l.id], isSel=sel===l.id, isHov=hover===l.id;
+      kids.push(h('g',{key:l.id,onClick:()=>this.select(l.id),onMouseEnter:()=>this.setState({hover:l.id}),onMouseLeave:()=>this.setState({hover:null}),style:{cursor:'pointer',pointerEvents:'auto',opacity:!on?.2:done?.45:1,transition:'opacity .2s'}},
+        anim&&!done&&on&&h('circle',{cx:x,cy:y,r:sz,fill:b.color,style:{transformOrigin:`${x}px ${y}px`,animation:`lrping ${T}s ease-out ${(brg/360*T).toFixed(2)}s infinite`,opacity:0}}),
+        (isSel||isHov)&&h('circle',{cx:x,cy:y,r:sz+6,fill:'none',stroke:'#2563eb',strokeWidth:isSel?2:1.2,strokeOpacity:isSel?1:.6}),
+        h('circle',{cx:x,cy:y,r:sz,fill:done?'#ffffff':b.color,stroke:done?b.color:'#ffffff',strokeWidth:2}),
+        (lab[l.id]||isHov)&&h('text',{x:lab[l.id]?lab[l.id].x:x+sz+7,y:lab[l.id]?lab[l.id].y:y+4,textAnchor:lab[l.id]?lab[l.id].a:'start',fontSize:12.5,fontWeight:isSel?700:600,fill:'#0f172a',fontFamily:'IBM Plex Mono',style:halo},isSel?l.id+' · '+l.score:l.id.slice(3)),
+        h('circle',{cx:x,cy:y,r:sz+10,fill:'transparent'})));
+    });
+    return h('svg',{width:W,height:H,style:{display:'block',fontFamily:'IBM Plex Sans',overflow:'hidden'}},...kids);
+  }
+  oldRadar(leads){
+    const h=React.createElement, T=this.props.sweepSeconds??8, anim=this.props.sweep??true;
+    const {sel,hover,status,src}=this.state, kids=[];
+    kids.push(h('defs',{key:'d'},h('radialGradient',{id:'lrbg',cx:'50%',cy:'50%',r:'50%'},h('stop',{offset:'0%',stopColor:'#ffffff'}),h('stop',{offset:'100%',stopColor:'#edf2f8'}))));
+    kids.push(h('circle',{key:'bg',cx:C,cy:C,r:R,fill:'url(#lrbg)',stroke:'#c7d2df',strokeWidth:1.5}));
+    kids.push(h('circle',{key:'act',cx:C,cy:C,r:rad(75),fill:'#2563eb',fillOpacity:.05}));
+    [[75,'#93c5fd',1.5],[55,'#d5dde8',1],[40,'#d5dde8',1]].forEach(([s,c,w])=>kids.push(h('circle',{key:'r'+s,cx:C,cy:C,r:rad(s),fill:'none',stroke:c,strokeWidth:w,strokeDasharray:s===75?'4 4':null})));
+    kids.push(h('line',{key:'v',x1:C,y1:C-R,x2:C,y2:C+R,stroke:'#d5dde8'}),h('line',{key:'h',x1:C-R,y1:C,x2:C+R,y2:C,stroke:'#d5dde8'}));
+    for(let a=0;a<360;a+=5){const [x1,y1]=pt(a,a%30===0?R-12:R-6),[x2,y2]=pt(a,R);kids.push(h('line',{key:'t'+a,x1,y1,x2,y2,stroke:a%30===0?'#94a3b8':'#cbd5e1',strokeWidth:1}));}
+    [['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const [x,y]=pt(a,R+16);kids.push(h('text',{key:'c'+t,x,y:y+4,textAnchor:'middle',fontSize:11,fontWeight:600,fill:'#94a3b8',fontFamily:'IBM Plex Sans'},t));});
+    const ring=(s,lab)=>{const y=C-rad(s);return [h('text',{key:'rl'+s,x:C+6,y:y+14,fontSize:11,fill:'#94a3b8',fontFamily:'IBM Plex Mono'},s),lab&&h('text',{key:'rn'+s,x:C-6,y:y+14,textAnchor:'end',fontSize:10,fontWeight:700,letterSpacing:'.08em',fill:s===75?'#2563eb':'#94a3b8',fontFamily:'IBM Plex Sans'},lab)];};
+    kids.push(...ring(75,'ACT NOW'),...ring(55,'INVESTIGATE'),...ring(40,'MONITOR'));
+    const dmaPos={Northgate:315,Eastfield:45,Southmead:135,Westbrook:225};
+    Object.entries(dmaPos).forEach(([n,a])=>{const [x,y]=pt(a,R+30);const left=x<C,top=y<C;const cnt=leads.filter(l=>l.dma===n&&!status[l.id]).length;
+      kids.push(h('g',{key:'dm'+n},h('text',{x,y:top?y-6:y+14,textAnchor:left?'end':'start',fontSize:14,fontWeight:600,fill:'#1e293b',fontFamily:'IBM Plex Sans'},'DMA '+n),h('text',{x,y:top?y+10:y+30,textAnchor:left?'end':'start',fontSize:12,fill:'#64748b',fontFamily:'IBM Plex Sans'},cnt+' open')));});
+    if(anim){const sl=[];for(let i=0;i<14;i++){const a1=-(i+1)*4,a2=-i*4,[x1,y1]=pt(a1,R),[x2,y2]=pt(a2,R);
+        sl.push(h('path',{key:i,d:`M${C},${C}L${x1},${y1}A${R},${R} 0 0 1 ${x2},${y2}Z`,fill:'#2563eb',fillOpacity:.14*(1-i/14)}));}
+      kids.push(h('g',{key:'sw',style:{transformOrigin:`${C}px ${C}px`,animation:`lrsweep ${T}s linear infinite`,pointerEvents:'none'}},...sl,h('line',{x1:C,y1:C,x2:C,y2:C-R,stroke:'#2563eb',strokeWidth:1.5,strokeOpacity:.8})));}
+    leads.forEach(l=>{
+      const brg=((Math.atan2(l.xy[0],l.xy[1])*180/Math.PI)+360)%360, r=rad(l.score), [x,y]=pt(brg,r), b=band(l.score);
+      const sz=5+l.src.length*2.5, on=l.src.some(s=>src[s]), done=!!status[l.id], isSel=sel===l.id, isHov=hover===l.id;
+      const op=!on?.18:done?.4:1;
+      kids.push(h('g',{key:l.id,onClick:()=>this.select(l.id),onMouseEnter:()=>this.setState({hover:l.id}),onMouseLeave:()=>this.setState({hover:null}),style:{cursor:'pointer',opacity:op,transition:'opacity .2s'}},
+        anim&&!done&&on&&h('circle',{cx:x,cy:y,r:sz,fill:b.color,style:{transformOrigin:`${x}px ${y}px`,animation:`lrping ${T}s ease-out ${(brg/360*T).toFixed(2)}s infinite`,opacity:0}}),
+        (isSel||isHov)&&h('circle',{cx:x,cy:y,r:sz+6,fill:'none',stroke:'#2563eb',strokeWidth:isSel?2:1.2,strokeOpacity:isSel?1:.6}),
+        h('circle',{cx:x,cy:y,r:sz,fill:done?'#ffffff':b.color,stroke:done?b.color:'#ffffff',strokeWidth:2}),
+        h('text',{x:x+sz+7,y:y+4,fontSize:12.5,fontWeight:isSel?700:500,fill:isSel?'#0f172a':'#334155',fontFamily:'IBM Plex Mono'},isSel?l.id+' · '+l.score:l.id.slice(3)),
+        h('circle',{cx:x,cy:y,r:sz+10,fill:'transparent'})));
+    });
+    kids.push(h('circle',{key:'ctr',cx:C,cy:C,r:4,fill:'#2563eb'}));
+    return h('svg',{viewBox:'-60 -50 920 900',style:{width:'100%',height:'100%',display:'block',fontFamily:'IBM Plex Sans'}},...kids);
+  }
+
+  extraVals(L,leads){
+    const s=this.state,O=window.LROps,DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const d=new Date(2026,11,2,9,14);d.setHours(d.getHours()-s.tH);
+    const vis=O?leads.filter(l=>(O.firstSeenH[l.id]??0)>=s.tH).length:leads.length;
+    const ph=L&&O?O.pipeHistory(L):null, mx=ph?Math.max(...ph.trend):1;
+    const crit=L&&L.iso?L.iso.critical:[];
+    const notice=L?`Kennington Water: we need to repair a water main on ${L.street}. Your supply will be off today from 10:00 to about 14:00. Water may be cloudy afterwards; run the cold tap until clear. Bottled water: call 020 7946 0000. Ref ${L.id}`:'';
+    const queued=L&&s.queued[L.id];
+    return {
+      timeLabel:s.tH===0?'Now · '+DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]:DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+' '+String(d.getHours()).padStart(2,'0')+':00',
+      tSlider:168-s.tH, onScrub:e=>this.setState({tH:168-(+e.target.value)}), toNow:()=>{clearInterval(this.pl);this.setState({tH:0,playing:false});},
+      timeCount:vis+' of '+leads.length+' leads detected', togglePlay:()=>this.play(), playTitle:s.playing?'Pause replay':'Replay last 7 days',
+      playIcon:s.playing?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4l13 8-13 8z',
+      ph:ph||{}, phCount:ph?ph.bursts.length:'–', phBursts:ph?ph.bursts:[], phNone:!!(ph&&!ph.bursts.length),
+      phTrend:ph?ph.trend.map(v=>({h:Math.round(v/mx*100)+'%',c:v/mx>.8?'#f59e0b':'#93c5fd'})):[],
+      phoneList:crit.map((c,i)=>({t:c.t,label:c.label,phone:O?O.phone(i+(L?L.score:0)%7):'',href:'tel:'+(O?O.phone(i+(L?L.score:0)%7).replace(/\s/g,''):'')})),
+      showNotice:s.notice&&!!L, noticeText:notice, noticeLen:notice.length, noticeBtnLabel:s.notice?'Hide notice':'Draft customer SMS',
+      toggleNotice:()=>this.setState({notice:!s.notice,copied:false}),
+      copyNotice:()=>{navigator.clipboard&&navigator.clipboard.writeText(notice);this.setState({copied:true});}, copyLabel:s.copied?'Copied':'Copy text',
+      queueNotice:()=>L&&this.setState({queued:{...s.queued,[L.id]:true}}), queueLabel:queued?'Queued for send':'Queue for send', queueBg:queued?'#16a34a':'#2563eb',
+      jobPackHref:'Job%20Pack.dc.html?lead='+(L?L.id:''),
+      toggleAi:()=>this.setState({ai:!s.ai}), aiTransform:s.ai?'translateX(0)':'translateX(105%)',
+      aiBtnBg:s.ai?'#eff4ff':'#ffffff', aiBtnInk:s.ai?'#1d4ed8':'#0f172a', aiBtnBorder:s.ai?'#bfd3fe':'#cbd5e1',
+      aiScrollRef:this.aiScrollRef, aiEmpty:!s.aiMsgs.length, aiBusy:s.aiBusy, aiBusyText:s.aiTool||'Thinking…', aiInput:s.aiInput,
+      aiType:e=>this.setState({aiInput:e.target.value}), aiSubmit:e=>{e.preventDefault();this.askAi(s.aiInput);},
+      aiSuggest:['Which lead should the first crew go to, and why?','What do we need to shut off for '+(L?L.id:'LR-2417')+'?','Which open leads affect critical customers?','How did satellite flags perform this month?'].map(t=>({text:t,onClick:()=>this.askAi(t)})),
+      aiMsgs:s.aiMsgs.map(m=>m.role==='user'?{text:m.content,justify:'flex-end',bg:'#2563eb',ink:'#ffffff',border:'#2563eb'}:{text:m.content,justify:'flex-start',bg:'#f8fafc',ink:'#0f172a',border:'#e2e8f0'})
+    };
+  }
+
+  renderVals(){
+    const s=this.state, D=s.ready?window.LRData:null, leads=D?D.leads:[];
+    const sorted=[...leads].sort((a,b)=>b.score-a.score);
+    const L=leads.find(l=>l.id===s.sel), b=L&&band(L.score);
+    const maxPts=L?Math.max(...L.ev.map(e=>e[2])):1;
+    const tab=on=>({bg:on?'#ffffff':'transparent',ink:on?'#0f172a':'#475569',shadow:on?'0 1px 2px rgba(15,23,42,.12)':'none'});
+    const rt=tab(s.view==='radar'), tt=tab(s.view==='twin');
+    const col=!!s.leftCollapsed;
+    return {
+      railActive:s.view==='twin'?'twin':'worklist',
+      leftCol:col?'56px':'300px', headPad:col?'12px':'16px', expandedFlex:col?'none':'flex', railFlex:col?'flex':'none',
+      toggleMargin:col?'0':'4px', chevronRot:col?'scaleX(-1)':'none', toggleTitle:col?'Expand worklist':'Collapse worklist',
+      toggleLeft:()=>{this.setState({leftCollapsed:!col});setTimeout(()=>{this.mini&&this.mini.resize();this.full&&this.full.resize();},240);},
+      railItems:BANDS.map(bd=>{const n=sorted.filter(l=>band(l.score)===bd&&!s.status[l.id]).length;
+        return {count:n,short:{act:'Act',inv:'Check',mon:'Watch'}[bd.key],title:n+' open · '+bd.label+' ('+bd.range+') — expand worklist',tint:bd.tint,ink:bd.ink,
+          onClick:()=>{this.setState({leftCollapsed:false});setTimeout(()=>{this.mini&&this.mini.resize();this.full&&this.full.resize();},240);}};}),
+      crewTitle:'Leads sent to crews',
+      detected:leads.length, toDecide:leads.filter(l=>!s.status[l.id]).length, withCrews:leads.filter(l=>s.status[l.id]==='crew').length,
+      groups:BANDS.map(bd=>{const items=sorted.filter(l=>band(l.score)===bd);return {label:bd.label,range:bd.range,color:bd.color,count:items.length,
+        items:items.map(l=>{const st=STATUS[s.status[l.id]],isSel=s.sel===l.id,hov=s.hover===l.id;return {id:l.id,dma:l.dma,score:l.score,src:l.src,tint:bd.tint,ink:bd.ink,
+          bg:isSel?'#eff4ff':hov?'#f8fafc':'transparent',shadow:isSel?'inset 0 0 0 1px #bfd3fe':'none',opacity:st?.6:1,
+          statusDisplay:st?'inline-block':'none',statusLabel:st?st[0]:'',statusBg:st?st[1]:'',statusInk:st?st[2]:'',
+          onClick:()=>this.select(l.id),onEnter:()=>this.setState({hover:l.id}),onLeave:()=>this.setState({hover:null})};})};}).filter(g=>g.count),
+      toRadar:()=>this.setView('radar'), toTwin:()=>this.setView('twin'),
+      radarTabBg:rt.bg,radarTabInk:rt.ink,radarTabShadow:rt.shadow,twinTabBg:tt.bg,twinTabInk:tt.ink,twinTabShadow:tt.shadow,
+      radarDisplay:s.view==='radar'?'block':'none', twinDisplay:s.view==='twin'?'block':'none',
+      radarBarDisplay:s.view==='radar'?'flex':'none', twinBarDisplay:s.view==='twin'?'flex':'none',
+      srcChips:SRC.map(([k,lab])=>{const on=s.src[k];return {label:lab,bg:on?'#eff4ff':'#ffffff',ink:on?'#1d4ed8':'#64748b',border:on?'#bfd3fe':'#d5dde8',onClick:()=>this.setState({src:{...s.src,[k]:!on}})};}),
+      twinModes:[['map','Map'],['3d','3D'],['cutaway','Cutaway']].map(([k,lab])=>{const t=tab(s.twinMode===k);return {label:lab,bg:t.bg,ink:t.ink,shadow:t.shadow,onClick:()=>this.setTwinMode(k)};}),
+      layerList:LAYERS.map(([k,lab])=>{const on=s.layers[k];return {label:lab,boxBg:on?'#2563eb':'#ffffff',boxBorder:on?'#2563eb':'#cbd5e1',onClick:()=>{this.setState({layers:{...s.layers,[k]:!on}});this.full&&this.full.setLayer(k,!on);}};}),
+      zoomIn:()=>this.full&&this.full.zoom(1), zoomOut:()=>this.full&&this.full.zoom(-1), north:()=>this.full&&this.full.resetNorth(),
+      radarEl:this.radar(window.LROps?leads.filter(l=>(LROps.firstSeenH[l.id]??0)>=s.tH):leads),
+      ...this.extraVals(L,leads),
+      miniRef:this.miniRef, fullRef:this.fullRef, radarRef:this.radarRef,
+      noSel:!L, hasSel:!!L, selFlex:L?'flex':'none',
+      sel:L||{}, selTint:b?b.tint:'#f1f5f9', selInk:b?b.ink:'#475569', selBand:b?b.label:'',
+      evList:L?L.ev.map(([src,text,pts])=>({src,text,pts,w:Math.round(pts/maxPts*100)+'%'})):[],
+      isoValves:L&&L.iso?L.iso.valves:[], isoProps:L&&L.iso?L.iso.props:'–', isoSmart:L&&L.iso?L.iso.smart:'–',
+      isoCritical:L&&L.iso?L.iso.critical.map(c=>({...c,action:CC_ACTION[c.t]})):[], isoNoCritical:!!(L&&L.iso&&!L.iso.critical.length),
+      isoBtnLabel:s.iso?'Hide on map':'Show on map', isoBtnBg:s.iso?'#fef2f2':'#ffffff', isoBtnInk:s.iso?'#b91c1c':'#0f172a', isoBtnBorder:s.iso?'#fecaca':'#cbd5e1',
+      toggleIso:()=>{const on=!s.iso;this.setState({iso:on});this.mini&&this.mini.setIsolation(on);this.full&&this.full.setIsolation(on);},
+      openCutaway:()=>{this.setView('twin');this.setTwinMode('cutaway');},
+      sendCrew:()=>this.decide('crew'), watch:()=>this.decide('watch'), dismiss:()=>this.decide('dismiss')
+    };
+  }
+}
+</script>
+</body>
+</html>
