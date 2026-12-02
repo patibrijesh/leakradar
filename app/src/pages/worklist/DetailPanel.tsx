@@ -1,10 +1,12 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import * as LROps from '../../data/lrOps';
+import { PRECISION_LABEL, leadExtra, plasticOf, type Stage } from '../../data/lrOpsExtra';
 import type { Lead } from '../../lib/types';
 import { ROUTES } from '../../routes';
 import { CC_ACTION, band, type Decision } from './constants';
 import { noticeText } from './format';
+import { StageStepper } from './StageChip';
 import './DetailPanel.css';
 
 export interface DetailPanelProps {
@@ -20,14 +22,24 @@ export interface DetailPanelProps {
   onCopyNotice: (text: string) => void;
   onQueueNotice: () => void;
   onDecide: (kind: Decision) => void;
+  /** Current stage of the lead (evidence + decisions + day-plan hand-offs). */
+  stage: Stage;
+  /** Evidence row hovered here or on the map (index into lead.ev). */
+  evHover: number | null;
+  onEvHover: (i: number | null) => void;
+  /** Evidence lines are drawn on the map (Network view). */
+  evOnMap: boolean;
+  /** Replaces the mini map + lead detail (DMA water balance, technician day plan). */
+  alt?: ReactNode;
 }
 
 /** Right column: mini 3D location view, then the selected lead's evidence, isolation plan, customer impact, pipe history and actions. */
 export function DetailPanel(props: DetailPanelProps) {
-  const { lead: L, miniRef, onOpenCutaway } = props;
+  const { lead: L, miniRef, onOpenCutaway, alt } = props;
   return (
-    <aside className="wl-detail">
-      <div className="wl-detail__mini">
+    <aside className="wl-detail" aria-label={alt ? 'Details' : 'Lead detail'}>
+      {alt}
+      <div className="wl-detail__mini" style={alt ? { display: 'none' } : undefined}>
         <div ref={miniRef} className="wl-detail__mini-map" />
         <div className="wl-detail__mini-tag">3D location</div>
         <button type="button" onClick={onOpenCutaway} className="wl-detail__cutaway" style={{ display: L ? 'flex' : 'none' }}>
@@ -38,12 +50,16 @@ export function DetailPanel(props: DetailPanelProps) {
           Open cutaway
         </button>
       </div>
-      {L ? <LeadDetail {...props} lead={L} /> : <div className="wl-detail__empty">Select a blip on the radar or a lead in the worklist.</div>}
+      {alt ? null : L ? <LeadDetail {...props} lead={L} /> : <div className="wl-detail__empty">Select a lead on the map or in the worklist.</div>}
     </aside>
   );
 }
 
-function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggleNotice, onCopyNotice, onQueueNotice, onDecide }: DetailPanelProps & { lead: Lead }) {
+function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggleNotice, onCopyNotice, onQueueNotice, onDecide, stage, evHover, onEvHover, evOnMap }: DetailPanelProps & { lead: Lead }) {
+  const ex = leadExtra(L.id);
+  const cust = ex.side === 'customer';
+  const plastic = plasticOf(L.pipe);
+  const acousticEv = L.src.includes('ACO');
   const b = band(L.score);
   const maxPts = Math.max(...L.ev.map((e) => e[2]));
   const ph = LROps.pipeHistory(L);
@@ -70,13 +86,73 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
         </div>
         <p className="wl-detail__reason">{L.reason}</p>
 
+        {cust ? (
+          <div className="wl-cust">
+            <span className="wl-cust__t">Customer-side</span>
+            <span>
+              Continuous night use at one smart meter points to a leak on the customer&apos;s supply pipe, after the stop tap. Send a leak notification letter and offer the free
+              supply-pipe repair scheme. No mains crew or shutdown needed.
+            </span>
+          </div>
+        ) : (
+          <StageStepper stage={stage} />
+        )}
+        <div className="wl-facts wl-facts--3 wl-detail__loss">
+          <div className="wl-fact">
+            <span className="wl-fact__k">Est. loss</span>
+            <span className="wl-fact__v wl-fact__v--mono">
+              {ex.loss < 0.1 ? ex.loss.toFixed(2) : ex.loss.toFixed(1)} <span className="wl-fact__u">l/s</span>
+            </span>
+          </div>
+          <div className="wl-fact wl-fact--bl">
+            <span className="wl-fact__k">Located to</span>
+            <span className="wl-fact__v">{cust ? 'Property' : PRECISION_LABEL[ex.precision].split(' · ')[0]}</span>
+          </div>
+          <div className="wl-fact wl-fact--bl">
+            <span className="wl-fact__k">Per day</span>
+            <span className="wl-fact__v wl-fact__v--mono">
+              {Math.round(ex.loss * 86.4)} <span className="wl-fact__u">m³</span>
+            </span>
+          </div>
+          <div className="wl-fact wl-fact--full wl-fact--how">
+            <span className="wl-fact__k">How it was located</span>
+            <span className="wl-fact__v wl-fact__v--sm">{ex.how}</span>
+          </div>
+        </div>
+        {plastic && (
+          <div className="wl-caution" role="note">
+            <span className="wl-caution__t">{plastic}</span>
+            <span>
+              Plastic main — acoustic detection is weak: leak noise carries only a few metres on {plastic}.{' '}
+              {acousticEv ? 'Treat the acoustic evidence with caution. ' : ''}Confirm with a step test, ground mic at every fitting or tracer gas.
+            </span>
+          </div>
+        )}
+
         <div className="wl-sec wl-sec--ev">
-          <span className="wl-sec__label">Evidence</span>
+          <div className="wl-sec__head">
+            <span className="wl-sec__label">Evidence</span>
+            {evOnMap && <span className="wl-ev__maphint">Hover to see it on the map</span>}
+          </div>
           {L.ev.map(([src, txt, pts], i) => (
-            <div key={i} className="wl-ev">
+            <div
+              key={i}
+              className={'wl-ev' + (evHover === i ? ' is-hot' : '') + (evOnMap && src !== 'NET' ? ' is-linked' : '')}
+              tabIndex={evOnMap && src !== 'NET' ? 0 : undefined}
+              onMouseEnter={() => onEvHover(i)}
+              onMouseLeave={() => onEvHover(null)}
+              onFocus={() => onEvHover(i)}
+              onBlur={() => onEvHover(null)}
+            >
               <div className="wl-ev__line">
                 <span className="wl-ev__src">{src}</span>
                 <span className="wl-ev__text">{txt}</span>
+                {evOnMap && src !== 'NET' && (
+                  <svg className="wl-ev__pin" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-label="Shown on map">
+                    <path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" />
+                    <circle cx="12" cy="10" r="2.2" />
+                  </svg>
+                )}
                 <span className="wl-ev__pts">+{pts}</span>
               </div>
               <div className="wl-ev__track">
@@ -101,6 +177,7 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
           </div>
         </div>
 
+        {!cust && (
         <div className="wl-sec">
           <div className="wl-sec__head">
             <span className="wl-sec__label">Isolation plan</span>
@@ -148,7 +225,9 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
             {L.iso && !L.iso.critical.length && <div className="wl-iso__none">No critical customers in the shutdown zone.</div>}
           </div>
         </div>
+        )}
 
+        {!cust && (
         <div className="wl-sec">
           <div className="wl-sec__head">
             <span className="wl-sec__label">Customer impact</span>
@@ -186,6 +265,7 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
             </div>
           )}
         </div>
+        )}
 
         <div className="wl-sec">
           <span className="wl-sec__label">Pipe history</span>
@@ -227,9 +307,15 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
       </div>
 
       <div className="wl-actions">
-        <button type="button" onClick={() => onDecide('crew')} className="wl-actions__primary">
-          Send crew
-        </button>
+        {cust ? (
+          <button type="button" onClick={() => onDecide('letter')} className="wl-actions__primary wl-actions__primary--cust">
+            Send customer letter
+          </button>
+        ) : (
+          <button type="button" onClick={() => onDecide('crew')} className="wl-actions__primary">
+            Send crew
+          </button>
+        )}
         <button type="button" onClick={() => onDecide('watch')} className="wl-actions__btn">
           Watch
         </button>

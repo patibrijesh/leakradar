@@ -192,8 +192,12 @@
   padding: 7px 8px;
   border-radius: 6px;
 }
+.wl-row:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -1px;
+}
 .wl-row__score {
-  height: 34px;
+  height: 38px;
   border-radius: 4px;
   display: grid;
   place-items: center;
@@ -204,7 +208,7 @@
 .wl-row__main {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 .wl-row__line {
@@ -223,7 +227,9 @@
 }
 .wl-row__tags {
   display: flex;
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
 }
 .wl-row__tag {
   font-family: 'IBM Plex Mono', monospace;
@@ -234,9 +240,109 @@
   padding: 1px 5px;
   border-radius: 3px;
 }
-.wl-row__status {
-  font-size: 11px;
+.wl-row__src {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
   font-weight: 600;
-  padding: 3px 7px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wl-row__status {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
   border-radius: 4px;
+  white-space: nowrap;
+}
+.wl-row__loss {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+  min-width: 30px;
+}
+.wl-row__loss-v {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+.wl-row__loss-u {
+  font-size: 10px;
+  color: #64748b;
+}
+
+/* Sort switch */
+.wl-list__sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 0;
+}
+.wl-list__sort-k {
+  font-size: 12px;
+  color: #64748b;
+}
+.wl-seg--xs {
+  padding: 2px;
+  border-radius: 6px;
+}
+.wl-seg--xs .wl-seg__btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.wl-seg__btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+.wl-group__loss {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* Customer-side lane */
+.wl-group--cust {
+  border-top: 1px solid #eef2f6;
+  padding-top: 8px;
+}
+.wl-group__head--btn {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 4px;
+  border-radius: 6px;
+}
+.wl-group__head--btn:hover {
+  background: #f8fafc;
+}
+.wl-group__head--btn:focus-visible {
+  outline: 2px solid #2563eb;
+}
+.wl-group__chev {
+  color: #64748b;
+  margin-right: -2px;
+}
+.wl-group__note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #64748b;
+  padding: 0 6px 4px 26px;
+}
+
+/* Rail extras */
+.wl-list__rail-loss {
+  margin-top: 10px;
+}
+.wl-list__rail-lossv {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
 }

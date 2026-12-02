@@ -4,12 +4,14 @@ export interface WorklistHeaderProps {
   detected: number;
   toDecide: number;
   withCrews: number;
+  /** Estimated loss on open network leads, l/s. */
+  openLoss: number;
   aiOpen: boolean;
   onToggleAi: () => void;
 }
 
 /** 56px top bar of the Worklist screen: location, live counts, Assistant toggle, user. */
-export function WorklistHeader({ detected, toDecide, withCrews, aiOpen, onToggleAi }: WorklistHeaderProps) {
+export function WorklistHeader({ detected, toDecide, withCrews, openLoss, aiOpen, onToggleAi }: WorklistHeaderProps) {
   return (
     <header className="wl-head">
       <div className="wl-head__loc">
@@ -28,6 +30,13 @@ export function WorklistHeader({ detected, toDecide, withCrews, aiOpen, onToggle
           <div className="wl-head__stat">
             <span className="wl-head__num">{withCrews}</span>
             <span className="wl-head__cap">with crews</span>
+          </div>
+          <div className="wl-head__stat" title="Estimated loss on open network leads">
+            <span className="wl-head__num">
+              {openLoss.toFixed(1)}
+              <span className="wl-head__unit"> l/s</span>
+            </span>
+            <span className="wl-head__cap">est. loss open</span>
           </div>
         </div>
         <button type="button" onClick={onToggleAi} className={'wl-head__ai' + (aiOpen ? ' is-on' : '')}>

@@ -39,14 +39,18 @@ export const CC_ACTION: Record<'H' | 'D' | 'C' | 'S', string> = {
   S: 'Notify head teacher. Schedule outside school hours.',
 };
 
-export type Decision = 'crew' | 'watch' | 'dismiss';
+export type Decision = 'crew' | 'watch' | 'dismiss' | 'letter';
 
 /** Decision status pill: [label, background, ink]. */
 export const STATUS: Record<Decision, [string, string, string]> = {
   crew: ['With crew', '#dbeafe', '#1d4ed8'],
   watch: ['Watching', '#f1f5f9', '#475569'],
   dismiss: ['Dismissed', '#f1f5f9', '#94a3b8'],
+  letter: ['Letter sent', '#f0fdfa', '#0f766e'],
 };
+
+/** Customer-side (supply pipe) lane colours. */
+export const CUSTOMER_TONE = { color: '#0d9488', tint: '#f0fdfa', ink: '#0f766e' };
 
 export type TwinLayer = Exclude<LayerKey, 'iso'>;
 

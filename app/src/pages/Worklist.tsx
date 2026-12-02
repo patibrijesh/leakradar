@@ -1,28 +1,38 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { AppRail } from '../components/AppRail';
 import * as LROps from '../data/lrOps';
+import {
+  TECHNICIANS, dayPlan, dmaBalance, dmaBalances, inlets, leadAreaFC, leadExtra, leadGeom, makeRepairJob, prepareExtra, remainingArea, stageOf, trunkFlows,
+  type RepairJob, type Stage,
+} from '../data/lrOpsExtra';
 import { LRData } from '../lib/lrData';
 import { createMap } from '../lib/lrMap';
-import type { LeadSource, MapController, MapView } from '../lib/types';
+import { installCutawayServices, installNetworkLayers, type CutawayServices, type NetworkLayers } from '../lib/lrNetworkLayers';
+import type { FC, LeadSource, MapController, MapView } from '../lib/types';
 import { AssistantDrawer } from './worklist/AssistantDrawer';
 import { DEFAULT_LAYERS, type Decision, type TwinLayer } from './worklist/constants';
+import { DayPlanPanel } from './worklist/DayPlanPanel';
 import { DetailPanel } from './worklist/DetailPanel';
+import { DmaPanel } from './worklist/DmaPanel';
+import { NetworkView } from './worklist/NetworkView';
 import { RadarOverlay } from './worklist/RadarOverlay';
 import { RadarView } from './worklist/RadarView';
 import { TwinView } from './worklist/TwinView';
 import { ViewToolbar, type MainView } from './worklist/ViewToolbar';
 import { WorklistHeader } from './worklist/WorklistHeader';
-import { WorklistPanel } from './worklist/WorklistPanel';
+import { WorklistPanel, type SortKey } from './worklist/WorklistPanel';
 import './worklist/Worklist.css';
 
 const DEFAULT_LEAD = 'LR-2417';
 const ALL_SOURCES: Record<LeadSource, boolean> = { ACO: true, DMA: true, SAT: true, CUST: true, MTR: true };
+const VIEWS: MainView[] = ['network', 'plan', 'radar', 'twin'];
+const PINNED_STAGES: Stage[] = ['Pinpointed', 'Crew sent', 'Fixed'];
 
 /**
- * Landing page (Leak Radar Twin): worklist · Radar / 3D twin · lead detail, plus the assistant drawer.
- * `/?view=twin` opens the twin, `/?ai=1` opens the assistant.
+ * Landing page (Leak Radar): worklist · Network (water balance, default) / Day plan / Radar / 3D twin · detail panel,
+ * plus the assistant drawer. `/?view=twin|radar|plan` opens another view, `/?ai=1` opens the assistant.
  */
 export function Worklist() {
   const location = useLocation();
@@ -30,7 +40,10 @@ export function Worklist() {
   const [sel, setSel] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [status, setStatus] = useState<Record<string, Decision>>({});
-  const [view, setViewState] = useState<MainView>(() => (new URLSearchParams(location.search).get('view') === 'twin' ? 'twin' : 'radar'));
+  const [view, setViewState] = useState<MainView>(() => {
+    const v = new URLSearchParams(location.search).get('view') as MainView | null;
+    return v && VIEWS.includes(v) ? v : 'network';
+  });
   const [viewReq, setViewReq] = useState(0);
   const [twinMode, setTwinModeState] = useState<MapView>('3d');
   const [src, setSrc] = useState<Record<LeadSource, boolean>>(ALL_SOURCES);
@@ -45,21 +58,37 @@ export function Worklist() {
   const [collapsed, setCollapsed] = useState(false);
   /** Radar map controller, set once its style has loaded and the radar look is applied. */
   const [radarMap, setRadarMap] = useState<MapController | null>(null);
+  /** Network map controller + its water-balance layers. */
+  const [net, setNet] = useState<{ ctl: MapController; nl: NetworkLayers } | null>(null);
+  const [fullReady, setFullReady] = useState(false);
   const [, setRv] = useState(0);
+  // Worklist extensions
+  const [sort, setSort] = useState<SortKey>('loss');
+  const [dmaSel, setDmaSel] = useState<string | null>(null);
+  const [evHover, setEvHover] = useState<number | null>(null);
+  const [tech, setTech] = useState(TECHNICIANS[0].id);
+  const [planActive, setPlanActive] = useState<string | null>(null);
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [jobs, setJobs] = useState<Record<string, RepairJob>>({});
+  const [stageOv, setStageOv] = useState<Record<string, Stage>>({});
 
   const miniRef = useRef<HTMLDivElement>(null);
   const fullRef = useRef<HTMLDivElement>(null);
   const radarRef = useRef<HTMLDivElement>(null);
+  const netRef = useRef<HTMLDivElement>(null);
   const mini = useRef<MapController | null>(null);
   const full = useRef<MapController | null>(null);
   const rmap = useRef<MapController | null>(null);
+  const nmap = useRef<MapController | null>(null);
+  const dig = useRef<CutawayServices | null>(null);
   const pl = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const tHRef = useRef(0);
+  const readyRef = useRef(false);
 
-  // Latest values for map callbacks that fire asynchronously (onReady).
-  const latest = useRef({ layers, iso, twinMode, sel, status, view });
+  // Latest values for map callbacks that fire asynchronously (onReady, map clicks).
+  const latest = useRef({ layers, iso, twinMode, sel, status, view, net, tech });
   useLayoutEffect(() => {
-    latest.current = { layers, iso, twinMode, sel, status, view };
+    latest.current = { layers, iso, twinMode, sel, status, view, net, tech };
   });
 
   const setTH = (t: number) => {
@@ -67,14 +96,25 @@ export function Worklist() {
     setTHState(t);
   };
 
-  const select = useCallback((id: string) => {
+  const select = useCallback((id: string, fly = true) => {
     setSel(id);
     setNotice(false);
     setCopied(false);
+    setDmaSel(null);
+    setEvHover(null);
     latest.current.sel = id;
     mini.current?.select(id);
     full.current?.select(id);
+    const s = latest.current;
+    const g = leadGeom(id);
+    if (s.view === 'plan') {
+      const inPlan = dayPlan(s.tech).stops.some((x) => x.lead === id);
+      if (inPlan) setPlanActive(id);
+    }
+    if (fly && g && s.net && (s.view === 'network' || s.view === 'plan')) s.net.nl.flyTo(LRData.ll(g.xy[0], g.xy[1]), s.view === 'plan' ? 16.6 : 16);
   }, []);
+
+  const toggleSeg = useCallback((id: string) => setChecked((c) => ({ ...c, [id]: !c[id] })), []);
 
   const initMini = useCallback(() => {
     if (mini.current || !miniRef.current) return;
@@ -91,6 +131,8 @@ export function Worklist() {
         (Object.entries(s.layers) as [TwinLayer, boolean][]).forEach(([k, v]) => ctl.setLayer(k, v));
         ctl.setIsolation(s.iso);
         ctl.setView(s.twinMode);
+        dig.current = installCutawayServices(ctl);
+        setFullReady(true);
       },
     });
     full.current = ctl;
@@ -123,8 +165,29 @@ export function Worklist() {
     rmap.current = ctl;
   }, []);
 
+  const initNet = useCallback(() => {
+    if (nmap.current || !netRef.current) return;
+    const ctl = createMap(netRef.current, {
+      onReady: () => {
+        const nl = installNetworkLayers(ctl, {
+          onLead: (id) => select(id),
+          onDma: (name) => {
+            setDmaSel(name);
+            setEvHover(null);
+          },
+          onSegment: (id) => toggleSeg(id),
+        });
+        nl.setBalance(dmaBalances());
+        setNet({ ctl, nl });
+      },
+    });
+    nmap.current = ctl;
+  }, [select, toggleSeg]);
+
   const setView = useCallback((v: MainView) => {
     setViewState(v);
+    if (v === 'plan' && latest.current.view !== 'plan' && readyRef.current) setPlanActive(dayPlan(latest.current.tech).stops[0]?.lead ?? null);
+    latest.current.view = v;
     setViewReq((n) => n + 1);
   }, []);
 
@@ -138,7 +201,11 @@ export function Worklist() {
   useEffect(() => {
     window.__lrAssistant = true;
     const onAi = () => setAi(true);
-    const onView = (e: Event) => setView((e as CustomEvent<MainView>).detail);
+    // The rail's "Worklist" item asks for 'radar' (the original home view); home is now the Network view.
+    const onView = (e: Event) => {
+      const d = (e as CustomEvent<string>).detail;
+      setView(d === 'twin' ? 'twin' : 'network');
+    };
     window.addEventListener('lr-assistant', onAi);
     window.addEventListener('lr-view', onView);
     const html = document.documentElement;
@@ -148,14 +215,19 @@ export function Worklist() {
     document.body.style.overflow = 'hidden';
     document.body.style.height = '100%';
     let live = true;
-    // Data ready: create the mini + radar maps, select the default lead, and the twin if it is showing.
+    // Data ready: derive the extension data, create the mini map and the map for the current view, select the default lead.
     LRData.ready.then(() => {
       if (!live) return;
+      prepareExtra();
+      readyRef.current = true;
       setReady(true);
+      if (latest.current.view === 'plan') setPlanActive(dayPlan(latest.current.tech).stops[0]?.lead ?? null);
       initMini();
-      initRadar();
-      select(DEFAULT_LEAD);
-      if (latest.current.view === 'twin') initFull();
+      const v = latest.current.view;
+      if (v === 'network' || v === 'plan') initNet();
+      else if (v === 'radar') initRadar();
+      else initFull();
+      select(DEFAULT_LEAD, false);
     });
     return () => {
       live = false;
@@ -164,13 +236,13 @@ export function Worklist() {
       window.removeEventListener('lr-view', onView);
       [html.style.overflow, html.style.height, document.body.style.overflow, document.body.style.height] = prev;
     };
-  }, [setView, initMini, initRadar, initFull, select]);
+  }, [setView, initMini, initRadar, initFull, initNet, select]);
 
   // Unmount: tear down maps and the replay timer.
   useEffect(
     () => () => {
       clearInterval(pl.current);
-      for (const r of [rmap, mini, full]) {
+      for (const r of [rmap, mini, full, nmap]) {
         r.current?.destroy();
         r.current = null;
       }
@@ -180,20 +252,98 @@ export function Worklist() {
 
   // View switched: lazily create the map for the view, then resize it once laid out.
   useEffect(() => {
-    if (!viewReq) return;
-    if (latest.current.view === 'twin') {
-      initFull();
-      const t = setTimeout(() => full.current?.resize(), 30);
-      return () => clearTimeout(t);
-    }
-    initRadar();
-    const t = setTimeout(() => rmap.current?.resize(), 30);
+    if (!viewReq || !ready) return;
+    const v = latest.current.view;
+    const ctl = v === 'twin' ? (initFull(), full) : v === 'radar' ? (initRadar(), rmap) : (initNet(), nmap);
+    const t = setTimeout(() => ctl.current?.resize(), 30);
     return () => clearTimeout(t);
-  }, [viewReq, initFull, initRadar]);
+  }, [viewReq, ready, initFull, initRadar, initNet]);
 
   const leads = ready ? LRData.leads : [];
   const sorted = [...leads].sort((a, b) => b.score - a.score);
   const L = leads.find((l) => l.id === sel);
+  const stage = useCallback((id: string) => stageOf(id, status[id], stageOv[id]), [status, stageOv]);
+  const plan = ready ? dayPlan(tech) : null;
+  const balances = useMemo(() => (ready ? dmaBalances() : []), [ready]);
+  const inl = useMemo(() => (ready ? inlets() : []), [ready]);
+  const flows = useMemo(() => (ready ? trunkFlows() : []), [ready]);
+
+  // Network layers: lead uncertainty areas (dimmed once decided, or outside the technician's plan).
+  useEffect(() => {
+    if (!net || !ready) return;
+    const inPlan = new Set(view === 'plan' && plan ? plan.stops.map((s) => s.lead) : []);
+    const pinned: Record<string, boolean> = {};
+    LRData.leads.forEach((l) => {
+      if (stageOv[l.id] && PINNED_STAGES.includes(stageOv[l.id])) pinned[l.id] = true;
+    });
+    net.nl.setLeads(leadAreaFC(LRData.leads, (l) => ({ score: l.score, dim: (status[l.id] && status[l.id] !== 'crew') || (view === 'plan' && !inPlan.has(l.id)) ? 1 : 0 }), pinned));
+  }, [net, ready, status, view, plan, stageOv]);
+
+  useEffect(() => {
+    net?.nl.setSelected(view === 'plan' ? null : sel);
+  }, [net, sel, view]);
+
+  // Day plan on the map: street-following route, pipe segments (checked = grey), shrinking remaining search area.
+  useEffect(() => {
+    if (!net) return;
+    if (view !== 'plan' || !plan) {
+      net.nl.setPlan(null);
+      return;
+    }
+    const f = (features: FC['features']): FC => ({ type: 'FeatureCollection', features });
+    const ll = (p: [number, number]) => LRData.ll(p[0], p[1]);
+    net.nl.setPlan({
+      route: f(plan.stops.map((s) => ({ type: 'Feature', properties: { lead: s.lead }, geometry: { type: 'LineString', coordinates: s.route.map(ll) } }))),
+      segs: f(
+        plan.stops.flatMap((s) =>
+          s.segments.map((sg) => ({
+            type: 'Feature',
+            properties: { id: sg.id, checked: checked[sg.id] ? 1 : 0, active: !planActive || planActive === s.lead ? 1 : 0 },
+            geometry: { type: 'LineString', coordinates: sg.pts.map(ll) },
+          })),
+        ),
+      ),
+      remain: f(
+        plan.stops
+          .filter((s) => !jobs[s.lead] && leadExtra(s.lead).precision !== 'point')
+          .map((s) => remainingArea(s.segments, checked))
+          .filter((r): r is NonNullable<typeof r> => !!r)
+          .map((r) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })),
+      ),
+    });
+  }, [net, view, plan, checked, planActive, jobs]);
+
+  // Entering the day plan / changing technician: fit the route and open the first stop not yet handed off.
+  useEffect(() => {
+    if (!net || view !== 'plan' || !plan) return;
+    const pts = [plan.tech.start.xy, ...plan.stops.map((s) => leadGeom(s.lead)?.xy ?? plan.tech.start.xy)];
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    net.ctl.map.fitBounds([LRData.ll(Math.min(...xs), Math.min(...ys)), LRData.ll(Math.max(...xs), Math.max(...ys))], { padding: { top: 70, bottom: 70, left: 90, right: 90 }, duration: 600, maxZoom: 16.2 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [net, view, tech]);
+
+  // Twin cutaway of a pinpointed lead: buried services + depth tag.
+  const selStage = sel ? stage(sel) : null;
+  const digLead = view === 'twin' && twinMode === 'cutaway' && L && leadExtra(L.id).side === 'network' && selStage && PINNED_STAGES.includes(selStage) ? L : null;
+  useEffect(() => {
+    if (fullReady) dig.current?.set(digLead, digLead ? null : (LRData.leads.find((l) => l.id === latest.current.sel) ?? null));
+  }, [fullReady, digLead]);
+  const digHint =
+    view === 'twin' && twinMode === 'cutaway' && L && !digLead
+      ? leadExtra(L.id).side === 'customer'
+        ? L.id + ' is a customer-side supply pipe leak: no excavation by the mains crew.'
+        : 'Buried services and dig depth appear once a lead is pinpointed. ' + L.id + ' is at “' + selStage + '”.'
+      : null;
+
+  // Right panel content: technician day plan, DMA water balance, or the lead detail.
+  const altKind = view === 'plan' ? 'plan' : view === 'network' && dmaSel ? 'dma' : null;
+  useEffect(() => {
+    if (!altKind) {
+      const t = setTimeout(() => mini.current?.resize(), 30);
+      return () => clearTimeout(t);
+    }
+  }, [altKind]);
 
   const decide = (kind: Decision) => {
     if (!sel) return;
@@ -203,10 +353,21 @@ export function Worklist() {
     if (nextLead) select(nextLead.id);
   };
 
+  const handoff = (id: string) => {
+    const l = LRData.leads.find((x) => x.id === id);
+    if (!l) return;
+    const crew = LROps.crews.find((c) => c.status === 'Available' && c.skills.includes('Excavation')) ?? LROps.crews[0];
+    setJobs({ ...jobs, [id]: makeRepairJob(l, { id: crew.id, lead: crew.lead }) });
+    setStageOv({ ...stageOv, [id]: 'Crew sent' });
+    setStatus({ ...status, [id]: 'crew' });
+  };
+
   const resizeSoon = () => {
     setTimeout(() => {
       mini.current?.resize();
       full.current?.resize();
+      nmap.current?.resize();
+      rmap.current?.resize();
     }, 240);
   };
 
@@ -241,6 +402,47 @@ export function Worklist() {
     <RadarOverlay map={radarMap.map} el={radarMap.map.getContainer() as HTMLDivElement} leads={radarLeads} sel={sel} hover={hover} status={status} src={src} onSelect={select} onHover={setHover} />
   ) : null;
 
+  const dim: Record<string, boolean> = {};
+  leads.forEach((l) => {
+    if ((status[l.id] && status[l.id] !== 'crew') || (view === 'plan' && plan && !plan.stops.some((s) => s.lead === l.id))) dim[l.id] = true;
+  });
+  const dmaB = dmaSel ? dmaBalance(dmaSel) : undefined;
+  const openLoss = leads.filter((l) => !status[l.id] && leadExtra(l.id).side === 'network').reduce((a, l) => a + leadExtra(l.id).loss, 0);
+
+  const alt =
+    altKind === 'plan' && plan ? (
+      <DayPlanPanel
+        plan={plan}
+        leads={leads}
+        active={planActive}
+        checked={checked}
+        jobs={jobs}
+        stage={stage}
+        onActive={(id) => {
+          setPlanActive(id);
+          select(id);
+        }}
+        onToggleSeg={toggleSeg}
+        onCheckAll={(lead, on) => {
+          const st = plan.stops.find((s) => s.lead === lead);
+          if (!st) return;
+          const nx = { ...checked };
+          st.segments.forEach((sg) => (nx[sg.id] = on));
+          setChecked(nx);
+        }}
+        onHandoff={handoff}
+      />
+    ) : altKind === 'dma' && dmaB ? (
+      <DmaPanel
+        b={dmaB}
+        leads={leads.filter((l) => l.dma === dmaB.name)}
+        stage={stage}
+        decided={(id) => !!status[id] && status[id] !== 'crew'}
+        onSelect={(id) => select(id)}
+        onClose={() => setDmaSel(null)}
+      />
+    ) : undefined;
+
   return (
     <>
       <AppRail active={view === 'twin' ? 'twin' : 'worklist'} />
@@ -249,6 +451,7 @@ export function Worklist() {
           detected={leads.length}
           toDecide={leads.filter((l) => !status[l.id]).length}
           withCrews={leads.filter((l) => status[l.id] === 'crew').length}
+          openLoss={openLoss}
           aiOpen={ai}
           onToggleAi={() => setAi(!ai)}
         />
@@ -261,6 +464,9 @@ export function Worklist() {
             hover={hover}
             collapsed={collapsed}
             withCrews={leads.filter((l) => status[l.id] === 'crew').length}
+            sort={sort}
+            onSort={setSort}
+            stage={stage}
             onToggle={() => {
               setCollapsed(!collapsed);
               resizeSoon();
@@ -281,6 +487,43 @@ export function Worklist() {
               onToggleSrc={(k) => setSrc({ ...src, [k]: !src[k] })}
               twinMode={twinMode}
               onTwinMode={setTwinMode}
+              techs={TECHNICIANS}
+              tech={tech}
+              onTech={(id) => {
+                setTech(id);
+                setPlanActive(dayPlan(id).stops[0]?.lead ?? null);
+              }}
+            />
+            <NetworkView
+              visible={view === 'network' || view === 'plan'}
+              mapRef={netRef}
+              map={net ? net.ctl.map : null}
+              layers={net ? net.nl : null}
+              planMode={view === 'plan'}
+              sel={sel}
+              onSelect={select}
+              overlay={{
+                leads,
+                dim,
+                sel,
+                hover,
+                evHover,
+                onEvHover: setEvHover,
+                balances,
+                dmaSel: view === 'network' ? dmaSel : null,
+                onDma: (name) => {
+                  setDmaSel(name);
+                  setEvHover(null);
+                  if (view === 'plan') setView('network');
+                },
+                inlets: inl,
+                flows,
+                showEvidence: view === 'network' && !dmaSel,
+                plan:
+                  view === 'plan' && plan
+                    ? { stops: plan.stops.map((s) => ({ lead: s.lead, listen: s.listen })), depot: { xy: plan.tech.start.xy, label: plan.tech.start.label }, active: planActive }
+                    : null,
+              }}
             />
             <RadarView
               visible={view === 'radar'}
@@ -309,6 +552,8 @@ export function Worklist() {
               onZoomIn={() => full.current?.zoom(1)}
               onZoomOut={() => full.current?.zoom(-1)}
               onNorth={() => full.current?.resetNorth()}
+              dig={digLead}
+              digHint={digHint}
             />
           </main>
 
@@ -319,6 +564,11 @@ export function Worklist() {
             notice={notice}
             copied={copied}
             queued={!!(L && queued[L.id])}
+            stage={sel ? stage(sel) : 'Area flagged'}
+            evHover={evHover}
+            onEvHover={setEvHover}
+            evOnMap={view === 'network'}
+            alt={alt}
             onOpenCutaway={() => {
               setView('twin');
               setTwinMode('cutaway');

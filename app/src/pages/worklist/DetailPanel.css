@@ -470,3 +470,79 @@
 .wl-actions__pack:hover {
   background: #f1f5f9;
 }
+
+/* Worklist extensions: loss facts, customer-side note, evidence cross-highlight */
+.wl-detail__loss {
+  margin-top: -4px;
+}
+.wl-fact__v--mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+.wl-fact__v--sm {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+}
+.wl-fact__u {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+}
+.wl-fact--how {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wl-cust {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #134e4a;
+}
+.wl-cust__t {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0f766e;
+}
+.wl-actions__primary--cust {
+  background: #0f766e;
+}
+.wl-actions__primary--cust:hover {
+  background: #115e59;
+}
+.wl-ev {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.wl-ev.is-linked {
+  cursor: default;
+}
+.wl-ev.is-hot {
+  background: #eff4ff;
+}
+.wl-ev:focus-visible {
+  outline: 2px solid #2563eb;
+}
+.wl-ev.is-hot .wl-ev__bar {
+  background: #1d4ed8;
+}
+.wl-ev__pin {
+  flex: none;
+  color: #2563eb;
+  align-self: center;
+}
+.wl-ev__maphint {
+  font-size: 11px;
+  color: #64748b;
+}
