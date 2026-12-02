@@ -36,6 +36,10 @@ import type { MapController, MapOptions } from './types';
       ['ps','sr','prv','meter','valve','hyd','sv','air','wo','cc-H','cc-D','cc-C','cc-S'].forEach(t=>!map.hasImage('a-'+t)&&map.addImage('a-'+t,icon(t),{pixelRatio:2}));
       const under=map.getLayer('building')?'building':undefined;
       map.addLayer({id:'dma-fill',type:'fill',source:'dma',paint:{'fill-antialias':false,'fill-opacity':.55,'fill-color':['match',['get','id'],'DMA-04','#dbe6f5','DMA-07','#e6eaf3','DMA-11','#dbe6f5','#e6eaf3']}},under);
+      // Offline fallback only: draw the synthetic street grid (real OSM roads come from the base style).
+      if(D.synthetic&&D.streets&&D.streets.features.length){add('synStreets',D.streets);const mj=['match',['get','class'],['primary','secondary','trunk'],1,0];
+        map.addLayer({id:'syn-streets-case',type:'line',source:'synStreets',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#d3d9e1','line-width':['interpolate',['exponential',1.6],['zoom'],13,['case',['==',mj,1],4.5,2.2],18,['case',['==',mj,1],40,22]]}});
+        map.addLayer({id:'syn-streets',type:'line',source:'synStreets',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['case',['==',mj,1],'#fdfdfb','#ffffff'],'line-width':['interpolate',['exponential',1.6],['zoom'],13,['case',['==',mj,1],3,1.2],18,['case',['==',mj,1],36,19]]}});}
       map.addLayer({id:'dma-line',type:'line',source:'dmaEdge',layout:{'line-join':'round'},paint:{'line-color':'#1e3a8a','line-opacity':.55,'line-width':2,'line-dasharray':[3,2]}});
       map.addLayer({id:'pipes',type:'line',source:'pipes',paint:{'line-color':['case',['==',['get','main'],1],COL.main,COL.pipe],'line-width':['interpolate',['linear'],['zoom'],14,['case',['==',['get','main'],1],2.5,1],18,['case',['==',['get','main'],1],7,3]],'line-opacity':.9}});
       map.addLayer({id:'pma-line',type:'line',source:'pma',layout:{'line-join':'round'},paint:{'line-color':'#15803d','line-width':2.5,'line-opacity':.85}});

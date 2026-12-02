@@ -29,7 +29,7 @@ function makeData(): LRDataset {
   L.forEach((l,i)=>{const sd=DMAS[l.d].seed;l.xy=[sd[0]+(rnd()-.5)*300,sd[1]+(rnd()-.5)*260];l.c=ll(...l.xy);l.dma=DMAS[l.d].name;l.street='';});
   const fc=a=>({type:'FeatureCollection',features:a});
   const empty=fc([]);
-  const D={center:ll(0,0),ll,toM,style:STYLE,leads:L,dmaList:DMAS.map(d=>({name:d.name,cx:d.seed[0],cy:d.seed[1]})),
+  const D={center:ll(0,0),ll,toM,style:STYLE,synthetic:false,streets:empty,leads:L,dmaList:DMAS.map(d=>({name:d.name,cx:d.seed[0],cy:d.seed[1]})),
     pipes:empty,pipePolys:empty,dmas:empty,dmaEdges:empty,loggers:empty,assets:empty,services:empty,taps:empty,pma:empty,critical:empty,
     area:fc([{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[ll(X0,Y0),ll(X1,Y0),ll(X1,Y1),ll(X0,Y1),ll(X0,Y0)]]}}])};
 
@@ -154,10 +154,50 @@ function makeData(): LRDataset {
     Object.assign(D,{pipes:fc(pipes),pipePolys:fc(polys),dmas:fc(fills),dmaEdges:fc(edges.map(e=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:e}}))),loggers:fc(loggers)});
   }
 
+  // ── OFFLINE FALLBACK (synthetic streets) ─────────────────────────────────────────────────────
+  // Used ONLY when the OSM tiles yield no streets (tiles blocked / offline demo). Builds a deterministic,
+  // irregular street grid around Kennington: two crossing main roads that split the four DMAs, two
+  // through roads and a skewed grid of minor streets per quadrant, named after real local streets.
+  // When real tiles load, the OSM-derived network is used unchanged and this function never runs.
+  function syntheticStreets(){
+    let z=20251202;const r=()=>{z=(z*48271)%2147483647;return (z-1)/2147483646;};
+    const roads=[],names=[];
+    const add=(cl,name,pts)=>{if(pts.length<2)return;const g={type:'LineString',coordinates:pts.map(p=>ll(p[0],p[1]))};
+      roads.push({type:'Feature',properties:{class:cl},geometry:g});if(name)names.push({type:'Feature',properties:{name},geometry:g});};
+    const ax=y=>15+38*Math.sin(y/410+.6), by=x=>-25+32*Math.sin(x/360+1.1);
+    const A=[],B=[];for(let y=Y0-20;y<=Y1+20;y+=20)A.push([ax(y),y]);for(let x=X0-20;x<=X1+20;x+=20)B.push([x,by(x)]);
+    add('primary','Kennington Park Road',A.filter(p=>p[1]>=0));add('primary','Camberwell New Road',A.filter(p=>p[1]<=0));
+    add('primary','Kennington Lane',B.filter(p=>p[0]<=0));add('primary','Walworth Road',B.filter(p=>p[0]>=0));
+    const quad=(x,y)=>(x>=ax(y)?1:0)+(y>=by(x)?0:2); // 0 NW,1 NE,2 SW,3 SE
+    const N=['Cleaver Square','Penton Place','Manor Place','Wyndham Road','Braganza Street','Methley Street','Ravensdon Street','Bowden Street','Radcot Street','Opal Street','Doddington Grove','Delverton Road','Hillingdon Street','Fentiman Road','Meadow Road','Ashmole Street','Bolton Crescent','Comber Grove','Lorrimore Road','Sutherland Walk','Penrose Street','Westcott Road','Faunce Street','Aldred Road','Kennings Way','Crampton Street','Chapter Road','Liverpool Grove','Carter Street','Councillor Street','Vassall Road','Foxley Road','Brixton Road','Clapham Road','Harleyford Road','Durham Street','Glasshouse Walk','Black Prince Road','Cottington Street','Wansey Street'];
+    let ni=0;const nm=()=>N[(ni++)%N.length];
+    const Q=[{q:0,th:.21,cx:-500,cy:380},{q:1,th:-.14,cx:500,cy:380},{q:2,th:-.26,cx:-500,cy:-390},{q:3,th:.33,cx:500,cy:-390}];
+    const clipAdd=(cl,pts,q)=>{let cur=[];const flush=()=>{if(cur.length>2)add(cl,nm(),cur);cur=[];};
+      pts.forEach(([x,y])=>{if(x<X0-10||x>X1+10||y<Y0-10||y>Y1+10||quad(x,y)!==q)flush();else cur.push([x,y]);});flush();};
+    Q.forEach(({q,th,cx,cy})=>{
+      // long streets (family 1), each with its own slight angle and wobble
+      const ux=Math.cos(th),uy=Math.sin(th),nx=-uy,ny=ux,lines=[];
+      for(let off=-700+r()*40;off<=700;off+=85+r()*70){const da=(r()-.5)*.09,c=Math.cos(th+da),sn=Math.sin(th+da),ph=r()*6,amp=4+r()*10;
+        lines.push(t=>[cx+nx*off+c*t+nx*Math.sin(t/230+ph)*amp,cy+ny*off+sn*t+ny*Math.sin(t/230+ph)*amp]);}
+      lines.forEach(f=>{const pts=[];const t0=r()<.2?-200-r()*500:-1300,t1=r()<.2?200+r()*500:1300;for(let t=t0;t<=t1;t+=10)pts.push(f(t));clipAdd(r()<.1?'tertiary':'minor',pts,q);});
+      // staggered cross streets between neighbouring long streets (T-junctions, uneven blocks)
+      for(let k=0;k<lines.length-1;k++){const f=lines[k],g=lines[k+1];
+        for(let t=-1300+r()*120;t<=1300;t+=75+r()*110){if(r()<.18)continue;const sk=(r()-.5)*40,a=f(t),bq=g(t+sk),pts=[];
+          for(let i=0;i<=8;i++){const w=i/8;pts.push([a[0]+(bq[0]-a[0])*w,a[1]+(bq[1]-a[1])*w]);}clipAdd('minor',pts,q);}}
+    });
+    return {roads,names};
+  }
+
   D.ready=new Promise(res=>{
     const go=()=>{
       const el=document.createElement('div');el.style.cssText='position:fixed;left:-3000px;top:0;width:900px;height:700px;pointer-events:none;visibility:hidden';document.body.appendChild(el);
-      let done=false;const fin=m=>{if(done)return;done=true;try{if(m)build(m.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'}),m.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'}));}catch(e){console.warn('network build failed',e);}
+      let done=false;const fin=m=>{if(done)return;done=true;try{
+          let roads=[],names=[];
+          try{if(m){roads=m.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'});names=m.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'});}}catch(e){roads=[];}
+          if(!roads.some(f=>/^(trunk|primary|secondary|tertiary|minor)$/.test(f.properties&&f.properties.class))){
+            const syn=syntheticStreets();roads=syn.roads;names=syn.names;D.synthetic=true;D.streets=fc(syn.roads);
+            console.info('[LRData] OSM street tiles unavailable: using the synthetic offline street grid.');}
+          build(roads,names);}catch(e){console.warn('network build failed',e);}
         try{m&&m.remove();}catch(e){}el.remove();res(D);};
       try{const m=new maplibregl.Map({container:el,style:STYLE,bounds:[ll(X0,Y0),ll(X1,Y1)],attributionControl:false,interactive:false});
         m.once('idle',()=>fin(m));setTimeout(()=>fin(m),15000);}catch(e){fin(null);}};

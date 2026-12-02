@@ -53,6 +53,10 @@ export interface LRDataset {
   pma: FC;
   critical: FC;
   area: FC;
+  /** True when the OSM tiles were unavailable and the deterministic synthetic street grid was used. */
+  synthetic: boolean;
+  /** Synthetic street centre-lines (offline fallback only; empty when real OSM roads are used). */
+  streets: FC;
   circle: (xy: [number, number], r: number, n?: number) => LngLat[][];
   pressureCells: (l: Lead) => FC;
   leadPts: () => FC;
