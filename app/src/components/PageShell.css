@@ -1,0 +1,11 @@
+.lr-shell {
+  padding-left: 80px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f6f9;
+  color: #0f172a;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  min-width: 1240px;
+}

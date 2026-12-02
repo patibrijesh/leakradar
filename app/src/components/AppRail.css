@@ -1,0 +1,244 @@
+/* Host: fixed to the left edge of the viewport (the dc-import host style). */
+.lr-rail-host {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 80px;
+  z-index: 40;
+}
+
+.lr-rail {
+  position: relative;
+  width: 80px;
+  height: 100%;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+.lr-rail__backdrop {
+  display: none;
+  position: fixed;
+  left: 80px;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.18);
+  z-index: 39;
+}
+.lr-rail.is-open .lr-rail__backdrop {
+  display: block;
+}
+
+.lr-rail__nav {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 80px;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: none;
+  transition: width 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+  z-index: 40;
+}
+.lr-rail.is-open .lr-rail__nav {
+  width: 232px;
+  box-shadow: 8px 0 24px rgba(15, 23, 42, 0.1);
+}
+
+/* Header row: toggle + brand */
+.lr-rail__head {
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+.lr-rail__toggle {
+  all: unset;
+  cursor: pointer;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: #334155;
+}
+.lr-rail__toggle:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.lr-rail__brand {
+  display: none;
+  flex-direction: column;
+  line-height: 1.2;
+  color: #0f172a;
+  text-decoration: none;
+}
+.lr-rail__brand:hover {
+  color: #0f172a;
+}
+.lr-rail.is-open .lr-rail__brand {
+  display: flex;
+}
+.lr-rail__brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.lr-rail__brand-sub {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Scrolling list of grouped items */
+.lr-rail__list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lr-rail.is-open .lr-rail__list {
+  padding: 8px 12px;
+}
+.lr-rail__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lr-rail__group-head {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+.lr-rail__group-label {
+  display: none;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+.lr-rail__divider {
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  background: #e2e8f0;
+}
+.lr-rail.is-open .lr-rail__group-label {
+  display: inline;
+}
+.lr-rail.is-open .lr-rail__divider {
+  display: none;
+}
+
+/* Items — collapsed: icon over caption; expanded: icon + label row */
+.lr-rail__item {
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 2px;
+  border-radius: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+  background: transparent;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+}
+.lr-rail__item.is-active {
+  background: #eff4ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+a.lr-rail__item:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.lr-rail.is-open .lr-rail__item {
+  height: 40px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 10px;
+}
+.lr-rail__icon {
+  flex: none;
+}
+.lr-rail__label {
+  display: none;
+}
+.lr-rail__caption {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.1;
+  font-weight: 600;
+  text-align: center;
+  white-space: normal;
+}
+.lr-rail__caption--plain {
+  line-height: normal;
+  text-align: start;
+  white-space: nowrap;
+}
+.lr-rail.is-open .lr-rail__label {
+  display: inline;
+}
+.lr-rail.is-open .lr-rail__caption {
+  display: none;
+}
+
+/* Pinned footer: Assistant */
+.lr-rail__foot {
+  flex: none;
+  padding: 8px 6px 12px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lr-rail.is-open .lr-rail__foot {
+  padding: 8px 12px 12px;
+}
+.lr-rail__assistant {
+  all: unset;
+  cursor: pointer;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 2px;
+  border-radius: 6px;
+  white-space: nowrap;
+  color: #1d4ed8;
+  font-size: 14px;
+  font-weight: 600;
+}
+.lr-rail__assistant:hover {
+  background: #eff4ff;
+}
+.lr-rail.is-open .lr-rail__assistant {
+  height: 40px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 10px;
+}

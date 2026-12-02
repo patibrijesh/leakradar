@@ -1,0 +1,20 @@
+/* Global base — mirrors the <helmet> styles shared by every Leak Radar page. */
+html,
+body {
+  margin: 0;
+  background: #f4f6f9;
+}
+a {
+  color: #2563eb;
+  text-decoration: none;
+}
+a:hover {
+  color: #1d4ed8;
+}
+button {
+  font-family: inherit;
+}
+button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
