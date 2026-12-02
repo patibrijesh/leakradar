@@ -79,3 +79,9 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
+/* Source chips scroll horizontally when the bar is narrow: fade the trailing edge as a cue. */
+.wl-chips {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  padding-right: 20px;
+}

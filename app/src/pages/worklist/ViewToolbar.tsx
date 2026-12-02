@@ -72,7 +72,7 @@ export function ViewToolbar({ view, onView, src, onToggleSrc, twinMode, onTwinMo
           </button>
         ))}
       </div>
-      {view !== 'plan' && <span className="wl-bar__scan">Scan 09:14</span>}
+      {(view === 'network' || view === 'twin') && <span className="wl-bar__scan">Scan 09:14</span>}
     </div>
   );
 }

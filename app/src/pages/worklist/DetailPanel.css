@@ -546,3 +546,9 @@
   font-size: 11px;
   color: #64748b;
 }
+.wl-actions--cust {
+  grid-template-columns: 1fr auto auto;
+}
+.wl-actions__primary {
+  white-space: nowrap;
+}

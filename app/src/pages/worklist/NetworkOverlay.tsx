@@ -253,6 +253,7 @@ export function NetworkOverlay(p: NetworkOverlayProps) {
         edge = true;
       }
       const right = edge ? x < W / 2 : x >= c[0];
+      if (!edge && Math.hypot(x - c[0], y - c[1]) < 44) y += 24; // keep clear of the lead's own label
       const tw = (lk.label.length + (edge ? 2 : 0)) * 6.3 + 12;
       const sw = lk.src.length * 6.6 + 10;
       const cw = sw + tw + 4;

@@ -1,6 +1,7 @@
 // Tools the Leak assistant can call. They run against the app's local data (LRData + lrOps),
 // exactly as in the prototype (Leak Radar Twin.dc.html → askAi).
 import * as LROps from '../data/lrOps';
+import { PRECISION_LABEL, dmaBalances, leadExtra, plasticOf, stageOf } from '../data/lrOpsExtra';
 import { LRData } from './lrData';
 import type { Lead } from './types';
 
@@ -45,6 +46,12 @@ export function leadContext(l: Lead, status: Record<string, string>) {
     burstRisk: l.burst,
     nearestLogger: l.logger,
     status: status[l.id] || 'open',
+    stage: stageOf(l.id, status[l.id]),
+    estimatedLossLs: leadExtra(l.id).loss,
+    locatedTo: PRECISION_LABEL[leadExtra(l.id).precision],
+    howLocated: leadExtra(l.id).how,
+    side: leadExtra(l.id).side === 'customer' ? 'customer-side supply pipe (send customer letter, not a mains crew)' : 'network main',
+    plasticMain: plasticOf(l.pipe) ? plasticOf(l.pipe) + ' main: acoustic detection weak' : null,
     firstSeenHoursAgo: LROps.firstSeenH[l.id],
     isolation: l.iso
       ? {
@@ -63,12 +70,25 @@ export function buildAssistantTools(ctx: AssistantToolContext): AssistantTool[] 
   return [
     {
       name: 'list_leads',
-      description: 'List all current leak leads with id, score, DMA, street, sources and status.',
+      description: 'List all current leak leads with id, score, DMA, street, sources, status, stage (Area flagged → Section found → Pinpointed → Crew sent → Fixed) and estimated loss in l/s.',
       input_schema: { type: 'object', properties: {} },
       run: async () => {
         ctx.setToolLabel('Reading worklist…');
         const status = ctx.getStatus();
-        return JSON.stringify(D.leads.map((l) => ({ id: l.id, score: l.score, dma: l.dma, street: l.street, sources: l.src, status: status[l.id] || 'open', pipe: l.pipe })));
+        return JSON.stringify(
+          D.leads.map((l) => ({
+            id: l.id,
+            score: l.score,
+            dma: l.dma,
+            street: l.street,
+            sources: l.src,
+            status: status[l.id] || 'open',
+            stage: stageOf(l.id, status[l.id]),
+            estimatedLossLs: leadExtra(l.id).loss,
+            side: leadExtra(l.id).side,
+            pipe: l.pipe,
+          })),
+        );
       },
     },
     {
@@ -99,6 +119,28 @@ export function buildAssistantTools(ctx: AssistantToolContext): AssistantTool[] 
       run: async () => {
         ctx.setToolLabel('Checking crews…');
         return JSON.stringify(LROps.crews);
+      },
+    },
+    {
+      name: 'dma_water_balance',
+      description: 'Per-DMA water balance from last night: minimum night flow, legitimate night use, estimated leakage vs baseline (l/s), when the rise began, inlet flow now and open leads.',
+      input_schema: { type: 'object', properties: {} },
+      run: async () => {
+        ctx.setToolLabel('Reading DMA night flows…');
+        return JSON.stringify(
+          dmaBalances().map((b) => ({
+            dma: b.name,
+            id: b.id,
+            minNightFlowLs: b.mnf,
+            legitimateNightUseLs: b.legit,
+            leakageLs: b.leakage,
+            baselineLs: b.base,
+            risePct: Math.round(b.rise * 100),
+            riseBegan: b.nights[b.riseAt].date,
+            inletFlowNowLs: b.flowNow,
+            leads: b.leads,
+          })),
+        );
       },
     },
     {

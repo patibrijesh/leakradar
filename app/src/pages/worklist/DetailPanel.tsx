@@ -58,7 +58,7 @@ export function DetailPanel(props: DetailPanelProps) {
 function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggleNotice, onCopyNotice, onQueueNotice, onDecide, stage, evHover, onEvHover, evOnMap }: DetailPanelProps & { lead: Lead }) {
   const ex = leadExtra(L.id);
   const cust = ex.side === 'customer';
-  const plastic = plasticOf(L.pipe);
+  const plastic = cust ? null : plasticOf(L.pipe);
   const acousticEv = L.src.includes('ACO');
   const b = band(L.score);
   const maxPts = Math.max(...L.ev.map((e) => e[2]));
@@ -306,7 +306,7 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
         </div>
       </div>
 
-      <div className="wl-actions">
+      <div className={'wl-actions' + (cust ? ' wl-actions--cust' : '')}>
         {cust ? (
           <button type="button" onClick={() => onDecide('letter')} className="wl-actions__primary wl-actions__primary--cust">
             Send customer letter
@@ -322,6 +322,7 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
         <button type="button" onClick={() => onDecide('dismiss')} className="wl-actions__btn">
           Dismiss
         </button>
+        {!cust && (
         <Link to={ROUTES.jobpack + '?lead=' + L.id} target="_blank" title="Crew job pack (printable)" aria-label="Crew job pack" className="wl-actions__pack">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M6 9V2h12v7" />
@@ -329,6 +330,7 @@ function LeadDetail({ lead: L, iso, notice, copied, queued, onToggleIso, onToggl
             <path d="M6 14h12v8H6z" />
           </svg>
         </Link>
+        )}
       </div>
     </>
   );
