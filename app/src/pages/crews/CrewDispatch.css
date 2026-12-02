@@ -1,0 +1,289 @@
+/* Crews (Crew Dispatch.dc.html). Shell: rail + 56px top bar with live crew counts. */
+.cd {
+  padding-left: 80px;
+  box-sizing: border-box;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  background: #f4f6f9;
+  color: #0f172a;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  min-width: 1240px;
+}
+
+/* Top bar */
+.cd-top {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+.cd-top__loc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cd-top__loc span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.cd-top__counts {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.cd-count {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.cd-count__n {
+  font-size: 20px;
+  font-weight: 700;
+}
+.cd-count__label {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Three columns: queue · map · crews */
+.cd-body {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 400px;
+  min-height: 0;
+}
+.cd-side {
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cd-side--queue {
+  border-right: 1px solid #e2e8f0;
+}
+.cd-side--crews {
+  border-left: 1px solid #e2e8f0;
+}
+.cd-side__head {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #eef2f6;
+}
+.cd-side--queue .cd-side__head {
+  padding: 0 16px;
+  justify-content: space-between;
+}
+.cd-side--crews .cd-side__head {
+  padding: 0 20px;
+}
+.cd-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #475569;
+}
+.cd-meta {
+  font-size: 12px;
+  color: #64748b;
+}
+.cd-side--crews .cd-meta {
+  margin-left: auto;
+}
+
+/* Queue of leads needing a crew */
+.cd-queue {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cd-q {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 6px;
+}
+.cd-q:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.cd-q__score {
+  height: 34px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cd-q__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cd-q__id {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cd-q__where {
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cd-queue__empty {
+  padding: 12px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* Map */
+.cd-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 20px 20px;
+}
+.cd-map {
+  position: absolute;
+  inset: 16px 20px 20px 20px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #dbe2ea;
+  background: #e9edf2;
+}
+.cd-map__canvas {
+  position: absolute;
+  inset: 0;
+}
+.cd-map .maplibregl-ctrl-attrib {
+  display: none;
+}
+.cd-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 14px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #475569;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.cd-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cd-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* Crew list */
+.cd-crews {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.cd-crew {
+  padding: 14px 20px;
+  border-bottom: 1px solid #eef2f6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cd-crew__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cd-crew__id {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cd-crew__team {
+  font-size: 12px;
+  color: #64748b;
+}
+.cd-pill {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.cd-crew__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 12px;
+}
+.cd-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cd-fact__k {
+  color: #64748b;
+}
+.cd-fact__v {
+  font-weight: 600;
+}
+.cd-fact__v--mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+.cd-crew__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cd-skill {
+  font-size: 11px;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.cd-crew__street {
+  font-size: 12px;
+  color: #64748b;
+  margin-left: auto;
+}
+.cd-assign {
+  display: block;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 0;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.cd-assign:hover {
+  background: #1d4ed8;
+}
