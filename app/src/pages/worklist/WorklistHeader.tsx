@@ -6,16 +6,20 @@ export interface WorklistHeaderProps {
   withCrews: number;
   /** Estimated loss on open network leads, l/s. */
   openLoss: number;
+  /** True when map tiles were unavailable and the offline synthetic street grid is in use. */
+  synthetic?: boolean;
   aiOpen: boolean;
   onToggleAi: () => void;
 }
 
 /** 56px top bar of the Worklist screen: location, live counts, Assistant toggle, user. */
-export function WorklistHeader({ detected, toDecide, withCrews, openLoss, aiOpen, onToggleAi }: WorklistHeaderProps) {
+export function WorklistHeader({ detected, toDecide, withCrews, openLoss, synthetic, aiOpen, onToggleAi }: WorklistHeaderProps) {
   return (
     <header className="wl-head">
       <div className="wl-head__loc">
-        <span className="wl-head__loc-text">Kennington, London · OSM streets · simulated network</span>
+        <span className="wl-head__loc-text">
+          Kennington, London · {synthetic ? 'offline street grid' : 'OSM streets'} · simulated network
+        </span>
       </div>
       <div className="wl-head__right">
         <div className="wl-head__stats">

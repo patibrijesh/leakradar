@@ -195,7 +195,7 @@ export function NetworkOverlay(p: NetworkOverlayProps) {
     const loss = leadExtra(l.id).loss;
     const txt = isSel || isHov ? l.id + ' · ' + loss.toFixed(loss < 0.1 ? 2 : 1) + ' l/s' : l.id.slice(3);
     const w = txt.length * 7.2 + 4;
-    const rr = g.precision === 'area' || g.precision === 'section' ? Math.min(g.r * (P([g.xy[0] + 1, g.xy[1]])[0] - x), 60) : 10;
+    const rr = g.precision === 'area' || g.precision === 'section' ? Math.min(g.r * (P([g.xy[0] + 1, g.xy[1]])[0] - x), 60) : isSel ? 22 : 10; // selected point has a pulse ring
     const lx = x + Math.max(10, rr * 0.72) + 4;
     const ly = y - Math.max(6, rr * 0.72) + 4;
     const box = [lx, ly - 12, lx + w, ly + 3];

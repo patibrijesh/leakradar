@@ -61,6 +61,11 @@ export function Worklist() {
   /** Network map controller + its water-balance layers. */
   const [net, setNet] = useState<{ ctl: MapController; nl: NetworkLayers } | null>(null);
   const [fullReady, setFullReady] = useState(false);
+  /** Offline street-grid fallback in use (known once LRData.ready resolves). */
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    LRData.ready.then((d) => setOffline(d.synthetic));
+  }, []);
   const [, setRv] = useState(0);
   // Worklist extensions
   const [sort, setSort] = useState<SortKey>('loss');
@@ -452,6 +457,7 @@ export function Worklist() {
           toDecide={leads.filter((l) => !status[l.id]).length}
           withCrews={leads.filter((l) => status[l.id] === 'crew').length}
           openLoss={openLoss}
+          synthetic={offline}
           aiOpen={ai}
           onToggleAi={() => setAi(!ai)}
         />
