@@ -1,7 +1,7 @@
 # Leak Radar — app
 
-React + TypeScript + Vite implementation of the HTML prototypes in `../project`, extended
-with map-centred leakage features for a UK water demo. All data is simulated.
+React + TypeScript + Vite implementation of the HTML prototypes in `../project`, extended with
+map-centred leakage features for a UK water demo. All data is simulated.
 
 ## Run
 

@@ -21,6 +21,7 @@ export interface AssistantToolContext {
   setToolLabel: (label: string) => void;
 }
 
+/** Model ID for the assistant, set with VITE_ASSISTANT_MODEL. */
 export const ASSISTANT_MODEL: string = import.meta.env.VITE_ASSISTANT_MODEL ?? '';
 export const ASSISTANT_MAX_TOKENS = 700;
 
